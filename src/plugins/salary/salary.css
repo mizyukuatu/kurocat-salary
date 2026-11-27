@@ -1,0 +1,306 @@
+/* ============ 工资卡插件样式（全部 kuro- 前缀，避免与宿主样式冲突） ============ */
+
+.kuro-hidden {
+  display: none !important;
+}
+
+/* ---------- 卡片 ---------- */
+.kuro-salary-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: min(296px, calc(100vw - 4px));
+  padding: 3px 8px 3px;
+  border-radius: 12px;
+  background: rgba(20, 22, 28, 0.9);
+  backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid rgba(200, 245, 56, 0.22);
+  /* 投影必须收窄：原来 30px 的向下扩散正好压在猫头上，看起来像遮住猫 */
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f2f4f8;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  z-index: 2147483000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kuro-salary-card.kuro-show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kuro-salary-card.kuro-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.kuro-salary-close {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #7d8697;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.kuro-salary-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.kuro-salary-main {
+  cursor: inherit;
+}
+
+.kuro-salary-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.kuro-salary-cur {
+  font-size: 10px;
+  font-weight: 700;
+  color: #c8f538;
+  opacity: 0.92;
+}
+
+.kuro-salary-val {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.4px;
+  color: #f4ffd9;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px rgba(200, 245, 56, 0.28);
+}
+
+.kuro-salary-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #a8b0bd;
+  font-variant-numeric: tabular-nums;
+}
+
+.kuro-salary-state {
+  font-weight: 600;
+  color: #c8f538;
+}
+
+.kuro-salary-state[data-state='restDay'] {
+  color: #9aa4b2;
+}
+
+.kuro-salary-state[data-state='lunch'] {
+  color: #ffcf6b;
+}
+
+.kuro-salary-state[data-state='overtime'] {
+  color: #ff9a6b;
+}
+
+.kuro-salary-state[data-state='afterWork'] {
+  color: #8fd9a8;
+}
+
+.kuro-salary-dot {
+  color: #4d5563;
+}
+
+.kuro-salary-hint {
+  margin-left: auto;
+  padding-left: 4px;
+  font-size: 9px;
+  color: #6c7586;
+  white-space: nowrap;
+}
+
+.kuro-salary-bar {
+  height: 2px;
+  margin-top: 1px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.kuro-salary-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #c8f538, #6ee79a);
+  transition: width 0.4s linear;
+}
+
+.kuro-salary-detail {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.kuro-salary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 8px;
+}
+
+.kuro-salary-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kuro-salary-cell > span {
+  font-size: 9.5px;
+  color: #8b94a3;
+}
+
+.kuro-salary-cell > b {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e8edf5;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kuro-salary-wish {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #cfe3a8;
+}
+
+.kuro-salary-quote {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #7e879a;
+  font-style: italic;
+}
+
+/* ---------- 设置面板（菜单窗口内） ---------- */
+.kuro-salary-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 2px 6px;
+}
+
+.kuro-salary-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: 0.2px;
+}
+
+.kuro-salary-pills {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.kuro-salary-pills .kb-pill {
+  flex: 1;
+}
+
+.kuro-salary-fields {
+  display: grid;
+  gap: 6px;
+  margin: 6px 2px 2px;
+}
+
+.kuro-salary-fields-nested {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.kuro-salary-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #b7c0cf;
+}
+
+.kuro-salary-field.kuro-hidden {
+  display: none !important;
+}
+
+.kuro-salary-input-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.kuro-salary-input {
+  width: 96px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef2f8;
+  font-size: 11px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.kuro-salary-input:focus {
+  outline: none;
+  border-color: rgba(200, 245, 56, 0.55);
+  background: rgba(200, 245, 56, 0.08);
+}
+
+.kuro-salary-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.kuro-salary-weekdays .kb-pill {
+  padding: 4px 0;
+  font-size: 10.5px;
+}
+
+.kuro-salary-toggle .menu-hint {
+  margin-left: auto;
+  margin-right: 6px;
+}
+
+.kuro-salary-tip {
+  margin: 8px 2px 4px;
+  font-size: 10px;
+  line-height: 1.55;
+  color: #7b8494;
+}
+
+/* 4 个 tab 时重新分配宽度，保证插件 tab 文字不被省略号截断 */
+.menu-tabs[data-tab-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.menu-tabs[data-tab-count='4'] .menu-tab-btn {
+  font-size: 10px;
+  padding: 5px 1px;
+  letter-spacing: -0.3px;
+}
