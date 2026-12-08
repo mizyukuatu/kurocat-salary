@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         menu: path.resolve(__dirname, 'menu.html'),
+        wardrobe: path.resolve(__dirname, 'wardrobe.html'),
         obs: path.resolve(__dirname, 'obs.html'),
       },
     },
@@ -21,7 +22,15 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: {
-      ignored: ['**/src-tauri/**'],
+      ignored: [
+        '**/src-tauri/**',
+        '**/.worktrees/**',
+        '**/dist/**',
+        '**/dist-web/**',
+        '**/android/**',
+        '**/website/**',
+        '**/docs/**',
+      ],
     },
   },
 });

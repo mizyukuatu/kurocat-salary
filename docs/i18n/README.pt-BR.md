@@ -1,15 +1,15 @@
 <div align="center">
-  <img src="../../website/public/assets/kurocat-icon.png" alt="KuroCat" width="84" height="84" />
+  <img src="../kurocat-icon.png" alt="KuroCat" width="64" height="64" />
   <h1>KuroCat — Gato Preto 3D Open-Source para Desktop &amp; Companheiro de IA</h1>
   <p>
     <strong>Pet transparente 3D / 2D sempre no topo, grátis e de código aberto que digita com você</strong><br />
-    <sub>Feito com Rust + Tauri v2 · 6 gatos + BigFish · Proteção automática de senhas · Overlay transparente no OBS · Estúdio MCP integrado</sub>
+    <sub>Rust + Tauri v2 · Uma foto para colocar seu pet na área de trabalho · Progresso de agentes IA ao vivo · Proteção de senhas · Overlay OBS</sub>
   </p>
 
   <p>
     <a href="../../README.md">简体中文</a> &nbsp;·&nbsp;
     <a href="./README.zh-TW.md">繁體中文</a> &nbsp;·&nbsp;
-    <a href="../../README.en.md">English</a> &nbsp;·&nbsp;
+    <a href="./README.en.md">English</a> &nbsp;·&nbsp;
     <a href="./README.ja.md">日本語</a> &nbsp;·&nbsp;
     <a href="./README.ko.md">한국어</a> &nbsp;·&nbsp;
     <a href="./README.es.md">Español</a> &nbsp;·&nbsp;
@@ -20,65 +20,159 @@
 
   <p>
     <a href="https://kurocat.org/pt/"><img src="https://img.shields.io/badge/Website-kurocat.org-d4f044?style=flat-square&logo=googlechrome&logoColor=111" alt="Official Website" /></a>
-    <a href="https://pan.quark.cn/s/673684ea4103"><img src="https://img.shields.io/badge/Quark_Drive-Win%20%7C%20Mac%20%7C%20Linux%20%7C%20Android-2563eb?style=flat-square&logo=icloud&logoColor=fff" alt="Official Quark Drive Mirror" /></a>
+    <a href="https://kurocat.org/skins/?lang=pt"><img src="https://img.shields.io/badge/Skin%20Plaza-kurocat.org%2Fskins-d4f044?style=flat-square&amp;labelColor=18181b" alt="Praça de Skins KuroCat" /></a>
+    <a href="https://github.com/qianyiai/KuroCat/stargazers"><img src="https://img.shields.io/github/stars/qianyiai/KuroCat?style=flat-square&color=eab308" alt="GitHub Stars" /></a>
     <a href="https://github.com/qianyiai/KuroCat/releases/latest"><img src="https://img.shields.io/github/v/release/qianyiai/KuroCat?style=flat-square&color=38bdf8" alt="Latest Release" /></a>
     <a href="https://github.com/qianyiai/KuroCat/blob/main/LICENSE"><img src="https://img.shields.io/github/license/qianyiai/KuroCat?style=flat-square&color=22c55e" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Platform-Win11%2F10%2F7%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-818cf8?style=flat-square" alt="Cross Platform" />
+    <img src="https://img.shields.io/badge/Platform-Win%20%C2%B7%20Mac%20%C2%B7%20Linux%20%C2%B7%20Android-818cf8?style=flat-square" alt="Cross Platform" />
   </p>
 
   <p>
-    <a href="https://trendshift.io/repositories/372353?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-372353" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/372353/daily?language=TypeScript" alt="qianyiai%2FKuroCat | Trendshift" width="250" height="55"/></a>
-  </p>
-
-  <p>
-    <a href="https://pan.quark.cn/s/673684ea4103"><strong>☁️ Quark Drive (Win/Mac/Linux/Android)</strong></a> &nbsp;·&nbsp;
-    <a href="https://kurocat.org/pt/"><strong>🌐 Site Oficial e Demo 3D</strong></a> &nbsp;·&nbsp;
-    <a href="https://kurocat.org/pt/download/"><strong>📥 Downloads e SHA-256</strong></a> &nbsp;·&nbsp;
+    <a href="https://kurocat.org/pt/"><strong>🌐 Demo 3D</strong></a> &nbsp;·&nbsp;
+    <a href="https://kurocat.org/skins/?lang=pt"><strong>🎨 Praça de Skins</strong></a> &nbsp;·&nbsp;
+    <a href="#download"><strong>📥 Baixar</strong></a> &nbsp;·&nbsp;
     <a href="https://kurocat.org/pt/vs/bongo-cat/"><strong>⚡ vs Bongo Cat</strong></a> &nbsp;·&nbsp;
-    <a href="https://kurocat.org/pt/obs/"><strong>🎥 Overlay OBS</strong></a> &nbsp;·&nbsp;
-    <a href="https://kurocat.org/pt/mcp/"><strong>🤖 IA / MCP</strong></a> &nbsp;·&nbsp;
+    <a href="https://kurocat.org/pt/obs/"><strong>🎥 OBS</strong></a> &nbsp;·&nbsp;
+    <a href="#mcp"><strong>✦ Companheiro IA</strong></a> &nbsp;·&nbsp;
     <a href="https://github.com/qianyiai/homebrew-tap"><strong>🍺 Homebrew</strong></a>
   </p>
-
-  <sub>🔒 Únicos canais oficiais: <a href="https://kurocat.org/pt/"><strong>kurocat.org (Site Oficial)</strong></a> · <a href="https://pan.quark.cn/s/673684ea4103"><strong>Quark Drive (Pasta Oficial)</strong></a> · <a href="https://github.com/qianyiai/KuroCat">GitHub</a> · <a href="https://github.com/qianyiai/homebrew-tap">Homebrew Tap</a> · <a href="https://kurocat.org/pt/security/">Aviso de Segurança</a></sub>
 </div>
 
-> [!TIP]
-> **☁️ Espelho Oficial no Quark Drive (Pacote completo Win10/11 / Win7 / macOS / Linux / Android)**
->
-> Acesse a pasta oficial [**「KuroCat 谦一_官方」no Quark Drive →**](https://pan.quark.cn/s/673684ea4103) (código no app Quark: `/~f3813cZv6O~:/`). Abrir o espelho oficial também apoia gratuitamente a manutenção open-source!
+> 🚨 **Site falso com malware `kurocat.net`!** Oficial: [**kurocat.org**](https://kurocat.org/pt/) · [GitHub](https://github.com/qianyiai/KuroCat) · [**Segurança**](https://kurocat.org/pt/security/) · [`SECURITY.md`](../../.github/SECURITY.md)
 
-> [!CAUTION]
-> **Site falso com malware `kurocat.net`**: NÃO baixe nem execute! Oficial: [**kurocat.org**](https://kurocat.org/pt/) · [**Aviso de Segurança**](https://kurocat.org/pt/security/) · [`SECURITY.md`](../../SECURITY.md)
+## 🎬 Demonstrações ao Vivo &nbsp;<a href="https://trendshift.io/repositories/372353?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-372353" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/372353/daily?language=TypeScript" alt="qianyiai/KuroCat | Trendshift" width="155" height="34" align="absmiddle" /></a>
 
-## 🎬 Demonstrações ao Vivo
+<a href="https://kurocat.org/pt/" target="_blank" rel="noopener">
+  <img src="../hero-demo-en.webp" alt="Demo ao vivo do KuroCat: Gato preto 3D + BigFish" width="100%" />
+</a>
+
+<p align="center">
+  <strong>🌐 <a href="https://kurocat.org/pt/">Testar Demo 3D interativa →</a></strong> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/media/wake-pet-9s-en.mp4">🐈‍⬛ MP4 9s com áudio</a> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/media/whale-douyin-14s-pt.mp4">🐳 BigFish 1080P 60fps</a> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/media/fishing-v519-18s-en.mp4">⛵ Pesca de Veleiro 1080P 60fps</a>
+</p>
+
+---
+
+<a id="skins"></a>
+
+## 🎨 Praça Comunitária de Skins e Personagens (Grátis · Estúdio · IA)
+
+<a href="https://kurocat.org/skins/?lang=pt" target="_blank" rel="noopener">
+  <img src="../skins-plaza-demo-en.webp" alt="Praça de Skins e Personagens KuroCat: pets 3D/2D grátis da comunidade, acessórios, estúdio no navegador e envio com IA" width="100%" />
+</a>
+
+- **Muito além de gatos — adote pets grátis**: Explore **gatos 3D / 2D** e **personagens abertos** (`sprite_2d` / `procedural_3d` / `glb_3d` — Shiba Inu, mechas, anime e mais), copie o código `KC-` e importe no app desktop em um clique.
+- **Acessórios combináveis (Cabeça / Rosto / Pescoço)**: Auréolas, chapéus, óculos e gravatas sincronizados ao vivo em 3D e 2D, salvos individualmente por skin.
+- **Estúdio no navegador e envio por IA sem código**: Personalize pelagem e acessórios direto no navegador ou envie uma foto/ideia para `Claude / Cursor / DeepSeek` publicar na praça.
+
+<p align="center">
+  <strong>🎨 <a href="https://kurocat.org/skins/?lang=pt">Explorar a Praça de Skins KuroCat (kurocat.org/skins) →</a></strong> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/skins/?tab=accessories&amp;lang=pt">🎩 Acessórios</a> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/skins/?tab=studio&amp;lang=pt">🖌️ Estúdio Web</a> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/skins/?tab=api&amp;lang=pt">✦ Criar com IA</a>
+</p>
+
+---
+
+<a id="fishing"></a>
+
+## ⛵ Pesca de Veleiro 3D / 2D e Petiscos Frescos (Novo na `v5.1.9`)
+
+<a href="https://kurocat.org/pt/#fishing-demo" target="_blank" rel="noopener">
+  <img src="../fishing-demo-en.webp" alt="KuroCat v5.1.9 Demo de Pesca de Veleiro: modo automático e manual, petiscos com bônus de sorte e segredo oculto" width="100%" />
+</a>
+
+- **Digite para ganhar lances**: A cada **500 teclas** você ganha 1 lance para navegar em um **veleiro 3D / 2D** na área de trabalho.
+- **Modos Automático e Manual**: Deixe o gatinho pescar sozinho enquanto você trabalha ou jogue o **minigame manual da barra verde**.
+- **Petiscos com sorte x3 e segredos**: Transforme sua pesca em **petiscos de salmão / lagosta** para ativar **bônus de sorte nos próximos 3 lances** — com segredos ocultos esperando por você!
+
+<p align="center">
+  <strong>🎬 <a href="https://kurocat.org/media/fishing-v519-18s-en.mp4">Assistir vídeo 1080P 60fps com áudio (18s) →</a></strong> &nbsp;·&nbsp;
+  <a href="https://kurocat.org/pt/#fishing-demo">⛵ Ver em kurocat.org</a>
+</p>
+
+---
+
+<a id="mcp"></a>
+
+## <img src="../icon-ai-companion.svg" width="24" height="24" align="absmiddle" alt="" /> Companheiro de Código IA &amp; Seu Pet em Um Só Prompt &nbsp;[![KuroCat MCP server on Glama](https://glama.ai/mcp/servers/qianyiai/KuroCat/badges/score.svg)](https://glama.ai/mcp/servers/qianyiai/KuroCat)
+
+### 📡 Progresso de Tarefas do Agente ao Vivo na Área de Trabalho (Hooks Nativos sem Tokens)
+
+<img src="../ai-companion-demo-en.webp" alt="KuroCat AI Coding Companion: live Agent task progress" width="100%" />
+
+- **Pilha multissessão ao vivo**: Exibe até 4 balões de progresso simultâneos acima do gato (`💻 Codando` · `🧠 Pensando` · `⏳ Aguardando` · `✅ Concluído` · `❌ Erro`) sem cobrir o pet.
+- **Nunca perca uma aprovação**: O KuroCat digita sozinho enquanto a IA escreve código e acende um aviso âmbar com som suave quando o agente espera sua confirmação ou finaliza.
+- **Configuração em um clique**: Botão direito → **Enviar configuração automática para IA** e cole no `Claude Code`, `Cursor`, `Codex`, `Antigravity`, `Windsurf`, `DeepSeek` ou `OpenCode`.
+
+### 📸 Uma Foto + Um Prompt para Colocar Seu Pet na Área de Trabalho
+
+Sem editar JSON, o mesmo prompt no Windows, macOS e Linux. O KuroCat traz um servidor MCP **Streamable HTTP local (`127.0.0.1:27420`)** e **Stdio** ativado por padrão ao abrir (sem Node.js ou Python).
+
+| ① Abra o KuroCat | ② Envie a foto do seu pet | ③ Cole o prompt universal |
+| :---: | :---: | :---: |
+| MCP local ativado por padrão<br /><sub>Sem dependências · Sem ajustar caminhos</sub> | Foto de rosto ou corpo inteiro<br /><sub>Envie ao seu cliente de IA local</sub> | Recria pelagem e manchas<br /><sub>Aplica ao vivo sem reiniciar</sub> |
+
+**✨ Prompt universal para personalizar seu gato** (Win · macOS · Linux — clique no canto superior direito para copiar):
+
+```text
+Olhe esta foto do meu pet e crie um pet de área de trabalho KuroCat personalizado inspirado nele, alternando para ele imediatamente:
+1. O KuroCat já está rodando nesta máquina com o servidor MCP local multiplataforma ativado por padrão (http://127.0.0.1:27420/mcp, funciona em Win / Mac / Linux). Se o MCP ainda não estiver configurado neste cliente, envie requisições POST JSON-RPC 2.0 padrão diretamente para http://127.0.0.1:27420/mcp (ou configure primeiro).
+2. Chame get_cat_schema primeiro para obter os parâmetros de skin mais recentes; depois analise a cor base da pelagem, pontas das orelhas e focinho, cor dos olhos (incluindo heterocromia), listras/tricolor/manchas e uma cor de destaque do teclado combinando.
+3. Chame upsert_cat com activate: true para salvar e trocar ao vivo sem reiniciar; depois me informe nome, ID e detalhes para eu continuar ajustando!
+```
+
+🐾 <sub>**Quer ajustar depois?** Continue pedindo *"orelhas mais rosadas"*, *"olho esquerdo âmbar"* ou *"trocar para 108 teclas"* — atualiza na hora (requer cliente de IA desktop; chats web não acessam `127.0.0.1`).</sub>
+
+<details>
+<summary>📋 <b>Ver configuração JSON manual (HTTP / Stdio) e as 10 ferramentas MCP integradas</b></summary>
+
+<br />
+
+```json
+{
+  "mcpServers": {
+    "kurocat": {
+      "url": "http://127.0.0.1:27420/mcp"
+    }
+  }
+}
+```
+
+| Ferramenta | Descrição |
+| --- | --- |
+| `list_cats` | Lista todas as skins integradas e personalizadas e o personagem ativo |
+| `get_cat_schema` | Obtém padrões de pelagem, 16 coordenadas de manchas e contornos 2D/3D |
+| `upsert_cat` | Cria ou atualiza um gato personalizado com recarga ao vivo em 2D e 3D |
+| `patch_cat` | Ajusta parcialmente um gato existente ou integrado |
+| `switch_cat` | Alterna imediatamente o pet ativo pelo ID |
+| `delete_cat` | Remove um gato personalizado (ou restaura uma skin integrada) |
+| `get_settings` / `update_settings` | Lê ou altera escala, opacidade, teclado, bolhas, ronronar, clique atravessado e início automático |
+| `set_agent_status` | Sincroniza o estado do agente de IA (pensando, codando, comando, aguardando, erro, concluído) |
+| `trigger_action` | Dispara animações interativas (`pet`, `happy`, `angry`, `curious`, `sleep`, `wake`, `tail_pat`) |
+
+</details>
+
+---
+
+## ✨ Destaques
+
+<img src="../features-3d-showcase-en.webp" alt="KuroCat 3D Highlights" width="100%" />
 
 <table>
   <tr>
-    <td align="center" width="52%" valign="top">
-      <a href="https://kurocat.org/pt/#playground" target="_blank" rel="noopener">
-        <img src="../wake-pet-demo-en.webp" alt="Demo 3D do KuroCat: cochilo, cara emburrada ao acordar e ronronar com carinho" width="380" />
-      </a>
-      <br />
-      <strong>🐈‍⬛ <a href="https://kurocat.org/pt/#playground">Testar o Playground 3D na web (digite e faça carinho) →</a></strong>
-      <br />
-      <sub>
-        Cochilo → Emburrado ao acordar → Ronronar com carinho ·
-        <a href="https://kurocat.org/media/wake-pet-9s-pt.mp4">MP4 de 9s com áudio</a>
-      </sub>
-    </td>
-    <td align="center" width="48%" valign="top">
-      <a href="https://kurocat.org/pt/#whale-demo" target="_blank" rel="noopener">
-        <img src="../whale-demo-en.webp" alt="Demo de 14s da BigFish (menina-baleia) no KuroCat" width="272" />
-      </a>
-      <br />
-      <strong>🐳 <a href="https://kurocat.org/pt/#whale-demo">Assistir vídeo 1080P 60fps da BigFish →</a></strong>
-      <br />
-      <sub>
-        Mouse + teclado + cauda sincronizados · sorriso corado · cobre os olhos em senhas ·
-        <a href="https://kurocat.org/media/whale-douyin-14s-pt.mp4">MP4 direto</a>
-      </sub>
-    </td>
+    <td width="50%" valign="top"><strong>🎨 Motor Duplo 3D / 2D Clássico</strong><br />6 gatos 3D + 🐳 BigFish com coleira 3D, plaquinha de peixe, headset gamer e ronronar de 24.5Hz.</td>
+    <td width="50%" valign="top"><strong>⌨️ Layouts 65% / 98 / 108 / MacBook</strong><br />Troca instantânea de teclado, trackpad Mac, controle e perspectiva com destaque independente do mouse.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🙈 Proteção de Senhas no Nível do SO</strong><br />Detecta campos de senha no Win / Mac / Linux / Android e cobre os olhos sem repassar teclas.</td>
+    <td width="50%" valign="top"><strong>🎥 Overlay OBS Alpha e Janela Live</strong><br />Fonte transparente <code>27421/obs</code> nativa sem tela verde e modo somente OBS.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🎮 Zero Travamentos em Jogos 3A e CAD</strong><br />Raw Input passivo para mouses de alto polling, economia 30 FPS automática e pausa segura anti-cheat.</td>
+    <td width="50%" valign="top"><strong>🪶 Ultraleve, Open Source e Atualizável</strong><br />Rust + Tauri v2 (~3 MB, ~76 MB RAM), fixação multimonitor e atualizações verificadas por SHA-256.</td>
   </tr>
 </table>
 
@@ -86,20 +180,20 @@
 
 <a id="download"></a>
 
-## 📥 Download Rápido (`v5.1.8`)
+## 📥 Download Rápido (`v5.2.1`)
 
-> ✨ **Novidades na v5.1.8**: **Otimização profunda de memória multiplataforma** (RAM no Windows reduzida de 99 MB para ~76 MB; carregamento sob demanda e limpeza ociosa no macOS, Linux, KylinOS V10 e Android), **alternância independente da placa de peixe** (coleira com ou sem placa — obrigado [@Perfect9s](https://github.com/Perfect9s) #180), **AutoCAD/CAD e jogos 3A sem travamentos** (Raw Input passivo para mouses de alto polling + recuo automático em tela cheia), **guardião de senhas aprimorado** e **reforço de segurança local, Wayland e macOS 12–26**.
+> ✨ **Novidades na v5.2.1**: Renderização nativa no desktop para personagens abertos do Skins Plaza (`sprite_2d` / `procedural_3d` / `glb_3d`) com cache offline, animação por camadas e autorreparo · Lista recolhível e rolável de "Importações locais" no menu de contexto · PR da comunidade [#242](https://github.com/qianyiai/KuroCat/pull/242) (obrigado [@XunYeVicky](https://github.com/XunYeVicky)) sincronização de acessórios por skin e exclusão em cascata · Paridade total em Kylin V10 / LoongArch64, proteção Win7 SP1 2D ULW, macOS, Linux e Android.
 
-| Plataforma | Versão recomendada | Tamanho | Download |
+| Plataforma | Pacote | Tamanho | Download |
 | --- | --- | :---: | --- |
-| **🪟 Windows 10 / 11** | Instalador x64 (layouts 65% / 98 / 108 / Mac) | 3.02 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-5.1.8-x64-setup.exe) · [**CDN rápido**](https://kurocat.org/pt/#download) |
-| **🍎 macOS 10.15+** | DMG Universal Apple Silicon (M1–M4) e Intel | 8.09 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-macos-universal.dmg) · [**CDN rápido**](https://kurocat.org/releases/v5.1.8/KuroCat-v5.1.8-macos-universal.dmg) |
-| **🐧 Linux (x86_64)** | Ubuntu 22.04+ / Debian 12+ | 3.57 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**`.deb`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-linux-amd64.deb) · [**`.AppImage`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-linux-amd64.AppImage) · [**CDN rápido**](https://kurocat.org/pt/#linux-download) |
-| **🐧 Linux (ARM64)** | ARM64 / Raspberry Pi | 3.59 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**`.deb`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-linux-arm64.deb) · [**`.AppImage`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-linux-arm64.AppImage) · [**CDN rápido**](https://kurocat.org/pt/#linux-download) |
-| **🐉 KylinOS V10 SP1** | Nativo GTK3 + WebKitGTK-4.0 (GLIBC 2.31) | 2.11 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**x86_64 `.deb`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-kylin-v10-amd64.deb) · [**ARM64 `.deb`**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-kylin-v10-arm64.deb) |
-| **🖥️ Windows 7 SP1 (64 bits)** | Portátil x64 (WebView2 109 offline embutido) | 179.9 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.5/KuroCat-v5.1.5-win7-x64-portable.zip) · [**CDN rápido**](https://kurocat.org/releases/v5.1.5/KuroCat-v5.1.5-win7-x64-portable.zip) |
-| **🖥️ Windows 7 SP1 (32 bits)** | Portátil x86 (WebView2 109 offline embutido) | 160.0 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.5/KuroCat-v5.1.5-win7-x86-portable.zip) · [**CDN rápido**](https://kurocat.org/releases/v5.1.5/KuroCat-v5.1.5-win7-x86-portable.zip) |
-| **🤖 Android** | APK Android | 6.23 MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.1.8/KuroCat-v5.1.8-android.apk) · [**CDN rápido**](https://kurocat.org/releases/v5.1.8/KuroCat-v5.1.8-android.apk) |
+| **🪟 Win 10/11** | Instalador x64 (65%/98/108/Mac) | 4.15&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-5.2.1-x64-setup.exe) · [**kurocat.org**](https://kurocat.org/pt/#download) |
+| **🍎 macOS 10.15+** | DMG Universal M1–M4 e Intel | 10.42&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-macos-universal.dmg) · [**kurocat.org**](https://kurocat.org/releases/v5.2.1/KuroCat-v5.2.1-macos-universal.dmg) |
+| **🐧 Linux x64** | Ubuntu 22.04+ / Debian 12+ | 4.70&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**.deb**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-linux-amd64.deb) · [**.AppImage**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-linux-amd64.AppImage) · [**kurocat.org**](https://kurocat.org/pt/#linux-download) |
+| **🐧 Linux ARM64** | ARM64 / Raspberry Pi | 4.72&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**.deb**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-linux-arm64.deb) · [**.AppImage**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-linux-arm64.AppImage) · [**kurocat.org**](https://kurocat.org/pt/#linux-download) |
+| **🐉 KylinOS V10** | GTK3 + WebKitGTK (GLIBC 2.31) | 3.08&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**x64 .deb**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-kylin-v10-amd64.deb) · [**ARM64 .deb**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-kylin-v10-arm64.deb) |
+| **🖥️ Win7 x64** | Portátil x64 (WebView2 incluso) | 181.1&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-win7-x64-portable.zip) · [**kurocat.org**](https://kurocat.org/releases/v5.2.1/KuroCat-v5.2.1-win7-x64-portable.zip) |
+| **🖥️ Win7 x86** | Portátil x86 (WebView2 incluso) | 161.3&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-win7-x86-portable.zip) · [**kurocat.org**](https://kurocat.org/releases/v5.2.1/KuroCat-v5.2.1-win7-x86-portable.zip) |
+| **📱 Android** | APK Android | 7.18&nbsp;MB | [**☁️ Quark**](https://pan.quark.cn/s/673684ea4103) · [**GitHub**](https://github.com/qianyiai/KuroCat/releases/download/v5.2.1/KuroCat-v5.2.1-android.apk) · [**kurocat.org**](https://kurocat.org/releases/v5.2.1/KuroCat-v5.2.1-android.apk) |
 
 **🍺 Instalação em 1 linha no macOS via Homebrew** (recomendado — remove a quarentena automaticamente sem `xattr`):
 
@@ -107,7 +201,7 @@
 brew install --cask qianyiai/tap/kurocat
 ```
 
-**🤖 Instalação em 1 linha no Windows** (consulta `latest.json` ao vivo com verificação SHA-256 automática):
+**⚡ Instalação em 1 linha no Windows** (consulta `latest.json` ao vivo com verificação SHA-256 automática):
 
 ```powershell
 irm https://kurocat.org/install.ps1 | iex
@@ -146,6 +240,9 @@ irm https://kurocat.org/install.ps1 | iex
 
 - **Jogos em tela cheia**: Fica sempre no topo sem roubar foco no Win10/11 FSO e janela sem bordas (ative **Travar clique atravessado**, segure `Alt` para mover). Para jogos como administrador, clique com o botão direito na bandeja → **Reiniciar como administrador**.
 - **Fonte de navegador transparente no OBS**: Botão direito → **Copiar URL do overlay OBS** (`http://127.0.0.1:27421/obs`) para transparência Alpha nativa sem chroma key, com **Modo somente OBS** e proteção de senhas sincronizada.
+- **Apps de streaming e correção de tela preta**: Como o KuroCat usa composição transparente via WebView2, **não capture a janela principal transparente por Captura de Jogo ou Captura de Janela comum** (isso gera tela ou fundo preto). Se a janela `KuroCat Live` ficar preta, mude o método de captura para **Windows 10 (WGC)**, não minimize a janela e use a mesma GPU do WebView2. Se o seu app não tiver chroma key em janelas (como o Douyin Live Companion), use a **Câmera Virtual do OBS**:
+  1. **Compor no OBS (sem chroma key, recomendado)**: Adicione Captura de Jogo + Fonte de Navegador (`http://127.0.0.1:27421/obs`) no OBS → **Iniciar Câmera Virtual** → adicione **OBS Virtual Camera** como câmera no app;
+  2. **Apenas câmera com fundo verde**: Adicione Fonte de Navegador (`http://127.0.0.1:27421/obs?bg=green`) no OBS → **Iniciar Câmera Virtual** → ative o chroma key na fonte de câmera do app.
 - **Jogos com anti-cheat em kernel** (Valorant, Delta Force etc.): Antes de abrir, clique com o botão direito na bandeja → **Pausar e ocultar (Modo seguro anti-cheat)** para descarregar todos os hooks.
 
 </details>
@@ -163,72 +260,15 @@ irm https://kurocat.org/install.ps1 | iex
 
 ---
 
-## ✨ Destaques
+## ☕ Pague um café para o autor
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="../../website/public/assets/showcase-108key.webp" alt="Teclado compacto 65% e completo 108 teclas em dupla perspectiva" />
-      <br /><sub>Compacto 65% / Completo 108 teclas × Visão do gato e do espectador</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="../../website/public/assets/showcase-mouse.webp" alt="Destaque independente dos botões do mouse e atualização automática" />
-      <br /><sub>Destaque independente do clique esq./dir. + Auto-atualizador</sub>
-    </td>
-  </tr>
-</table>
+O KuroCat é gratuito e de código aberto. O gatinho já sabe velejar e pescar na sua área de trabalho, enquanto o autor ainda não pescou o jantar — se ele alegrou o seu dia, que tal pagar um café? ☕ Muito obrigado!
 
-- **✨ Motor duplo 3D / 2D clássico**: Renderização em lote na GPU, economia automática de 30 FPS durante jogos, zoom suave de 20%–150%, coleira 3D e headset gamer automático.
-- **🤖 Companheiro de código com IA**: Reações em tempo real para **Claude Code, Codex, DeepSeek, Doubao, WorkBuddy, Cursor e Antigravity** (digitação automática, Enter com a cauda e alertas de status).
-- **🎨 7 skins integradas + Estúdio IA MCP**: 6 gatos artesanais + **🐳 BigFish (menina-baleia)** com carinho na cabeça e ronronar real.
-- **⌨️ Teclados 65% / 108 teclas e mouse independente**: Alternância instantânea de layout e perspectiva, teclas de cauda personalizáveis, cores próprias para cliques esq./dir./meio e bolhas 3D.
-- **🙈 Proteção de senhas no nível do SO**: Detecta campos de senha no Win / Mac / Linux e bloqueia o repasse no hook — o gato fecha os olhos e a BigFish cobre os olhos com as mãos.
-- **🎥 Overlay OBS Alpha e atualizações silenciosas**: Transparência real sem tela verde, fixação multimonitor e atualizações verificadas por SHA-256.
-
----
-
-<a id="mcp"></a>
-
-## 🤖 Companheiro IA &amp; Estúdio de Gatos MCP
-
-[![KuroCat MCP server on Glama](https://glama.ai/mcp/servers/qianyiai/KuroCat/badges/score.svg)](https://glama.ai/mcp/servers/qianyiai/KuroCat)
-
-O KuroCat já traz no executável único um servidor MCP **Stdio** e **Streamable HTTP local (`127.0.0.1:27420`)** sem precisar de Node.js ou Python:
-
-1. Abra o KuroCat, botão direito → ative **Extensão MCP** → clique em **Copiar configuração MCP**.
-2. Cole no **Claude Desktop / Cursor / Antigravity / Windsurf / Cline** e peça em linguagem natural:
-
-> 💬 *"Olha essa foto do meu gato tricolor: usa o KuroCat MCP para esculpir um pet 3D com as orelhas e manchas dele e troca para ele agora!"*  
-> 💬 *"Deixa o KuroCat em 85%, muda para o teclado 108 teclas visão do espectador e oculta as bolhas de teclas."*
-
-<details>
-<summary>📋 <b>Ver configuração JSON (Stdio / HTTP) e as 10 ferramentas MCP integradas</b></summary>
-
-<br />
-
-```json
-{
-  "mcpServers": {
-    "kurocat": {
-      "url": "http://127.0.0.1:27420/mcp"
-    }
-  }
-}
-```
-
-| Ferramenta | Descrição |
-| --- | --- |
-| `list_cats` | Lista todas as skins integradas e personalizadas e o personagem ativo |
-| `get_cat_schema` | Obtém padrões de pelagem, 16 coordenadas de manchas e contornos 2D/3D |
-| `upsert_cat` | Cria ou atualiza um gato personalizado com recarga ao vivo em 2D e 3D |
-| `patch_cat` | Ajusta parcialmente um gato existente ou integrado |
-| `switch_cat` | Alterna imediatamente o pet ativo pelo ID |
-| `delete_cat` | Remove um gato personalizado (ou restaura uma skin integrada) |
-| `get_settings` / `update_settings` | Lê ou altera escala, opacidade, teclado, bolhas, ronronar, clique atravessado e início automático |
-| `set_agent_status` | Sincroniza o estado do agente de IA (pensando, codando, comando, aguardando, erro, concluído) |
-| `trigger_action` | Dispara animações interativas (`pet`, `happy`, `angry`, `curious`, `sleep`, `wake`, `tail_pat`) |
-
-</details>
+<p>
+  <a href="https://buymeacoffee.com/qianyiaikurocat" target="_blank" rel="noopener"><img src="../support-kurocat.webp" width="168" height="168" alt="KuroCat segurando uma tigelinha com olhos brilhantes" align="absmiddle" /></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://buymeacoffee.com/qianyiaikurocat" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48" align="absmiddle" /></a>
+</p>
 
 ---
 
@@ -255,7 +295,7 @@ O KuroCat já traz no executável único um servidor MCP **Stdio** e **Streamabl
 
 ```bash
 git clone https://github.com/qianyiai/KuroCat.git
-cd kurocat
+cd KuroCat
 npm install
 npm run tauri:dev
 npm run tauri:build
@@ -268,7 +308,7 @@ npm run tauri:build
 Distribuído sob a [Licença MIT](../../LICENSE). Totalmente gratuito e open-source — se o KuroCat deixar seu código ou sua live mais divertidos, uma ⭐ estrela ajuda muito!
 
 - **🐳 BigFish** utiliza recursos adaptados do projeto MIT [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) (derivado de [QCYTSN/dsh-dafeiyu](https://github.com/QCYTSN/dsh-dafeiyu)); veja `src/assets/dafeiyu/LICENSE-MIT.txt`.
-- **Contribuidores**: Agradecimento especial a [@XYZliang](https://github.com/XYZliang), [@CandySunPlus](https://github.com/CandySunPlus) (#51), [@Jack-GPT](https://github.com/Jack-GPT) (#47, #64), [@Mangome](https://github.com/Mangome) (#67, #68), [@Zyred9](https://github.com/Zyred9) (#42, #48), [@bj-wangxiaoxiao](https://github.com/bj-wangxiaoxiao) (#65, #93), [@hacksmo](https://github.com/hacksmo) (#45), [@LiMuhua](https://github.com/LiMuhua) (#75), [@wte-81](https://github.com/wte-81) (#56, #83, #111), [@Perfect9s](https://github.com/Perfect9s) (#86, #180), [@oitsukiii](https://github.com/oitsukiii) (#123) e [@hsm-lv](https://github.com/hsm-lv) (#141).
+- **Contribuidores**: Agradecimento especial a [@XYZliang](https://github.com/XYZliang), [@CandySunPlus](https://github.com/CandySunPlus) (#51), [@Jack-GPT](https://github.com/Jack-GPT) (#47, #64), [@Mangome](https://github.com/Mangome) (#67, #68), [@Zyred9](https://github.com/Zyred9) (#42, #48), [@bj-wangxiaoxiao](https://github.com/bj-wangxiaoxiao) (#65, #93), [@hacksmo](https://github.com/hacksmo) (#45), [@LiMuhua](https://github.com/LiMuhua) (#75), [@wte-81](https://github.com/wte-81) (#56, #83, #111), [@Perfect9s](https://github.com/Perfect9s) (#86, #180), [@oitsukiii](https://github.com/oitsukiii) (#123), [@hsm-lv](https://github.com/hsm-lv) (#141), [@Fav](https://github.com/Fav) (#237) e [@XunYeVicky](https://github.com/XunYeVicky) (#242).
 
 ---
 

@@ -4,7 +4,7 @@
 
 双击桌上的小猫，它头顶弹出一张工资条，金额按秒往上跳；点一下还能展开看时薪、本月累计、距发薪日和今天赚到了什么。
 
-> 这是基于 **KuroCat v5.1.8** 的修改版，不是上游官方发行版。工资算法移植自 niuma，两者都是 MIT。
+> 这是基于 **KuroCat v5.2.2** 的修改版，不是上游官方发行版。工资算法移植自 niuma，两者都是 MIT。
 
 ![精简态](docs/screenshots/card-collapsed.png)
 ![展开态](docs/screenshots/card-expanded.png)
@@ -22,7 +22,7 @@
 
 ### 方式一：安装包（推荐）
 
-1. 到 [Releases](../../releases) 下载最新的 `KuroCat_5.1.8_x64-setup.exe`
+1. 到 [Releases](../../releases) 下载最新的 `KuroCat_5.2.2_x64-setup.exe`
 2. 双击安装 —— 当前用户级安装（装到 `%LOCALAPPDATA%\KuroCat`），不需要管理员
 3. 从开始菜单启动 KuroCat，桌面上会出现小猫
 
@@ -106,7 +106,7 @@ src/plugins/
 
 ## 与上游的关系
 
-- 完整包含 [KuroCat](https://github.com/qianyiai/kurocat) v5.1.8 源码，改动见上表与仓库提交历史
+- 完整包含 [KuroCat](https://github.com/qianyiai/kurocat) v5.2.2 源码，改动见上表与仓库提交历史
 - 工资算法移植自 [niuma](https://github.com/feiyuaq/niuma) 的 `Engine.cs`
 - 本项目同样以 MIT 发布，保留上游版权声明
 

@@ -2813,7 +2813,6 @@ mod mac_impl {
     const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
     const K_CF_NUMBER_SINT32_TYPE: isize = 3;
     const K_IO_HID_OPTIONS_TYPE_NONE: IOOptionBits = 0;
-    const K_IO_RETURN_SUCCESS: IOReturn = 0;
     const K_HID_PAGE_GENERIC_DESKTOP: i32 = 0x01;
     const K_HID_USAGE_GD_JOYSTICK: i32 = 0x04;
     const K_HID_USAGE_GD_GAMEPAD: i32 = 0x05;
@@ -3165,6 +3164,7 @@ mod mac_impl {
             })) as *mut c_void;
             let rl = CFRunLoopGetCurrent();
             GAMEPAD_RUN_LOOP.store(rl, Ordering::Release);
+            let mut consec_failures: u32 = 0;
 
             loop {
                 GAMEPAD_RECONNECT_REQUESTED.store(false, Ordering::Release);
@@ -3229,14 +3229,31 @@ mod mac_impl {
                 IOHIDManagerRegisterDeviceRemovalCallback(mgr, Some(on_device_removed), ctx);
                 IOHIDManagerRegisterInputValueCallback(mgr, Some(on_input_value), ctx);
                 IOHIDManagerScheduleWithRunLoop(mgr, rl, kCFRunLoopCommonModes);
-                if IOHIDManagerOpen(mgr, K_IO_HID_OPTIONS_TYPE_NONE) != K_IO_RETURN_SUCCESS {
+                let open_ret = IOHIDManagerOpen(mgr, K_IO_HID_OPTIONS_TYPE_NONE);
+                if matches!(
+                    crate::input_hook::classify_hid_manager_open_result(open_ret),
+                    crate::input_hook::HidManagerOpenDisposition::Failed
+                ) {
+                    IOHIDManagerRegisterDeviceMatchingCallback(mgr, None, std::ptr::null_mut());
+                    IOHIDManagerRegisterDeviceRemovalCallback(mgr, None, std::ptr::null_mut());
+                    IOHIDManagerRegisterInputValueCallback(mgr, None, std::ptr::null_mut());
                     IOHIDManagerUnscheduleFromRunLoop(mgr, rl, kCFRunLoopCommonModes);
+                    let _ = IOHIDManagerClose(mgr, K_IO_HID_OPTIONS_TYPE_NONE);
                     CFRelease(mgr as CFTypeRef);
-                    std::thread::sleep(Duration::from_secs(2));
+                    consec_failures = consec_failures.saturating_add(1);
+                    let wait_secs =
+                        crate::input_hook::hid_open_retry_backoff_secs(consec_failures);
+                    std::thread::sleep(Duration::from_secs(wait_secs));
                     continue;
                 }
 
+                let started_at = std::time::Instant::now();
                 CFRunLoopRun();
+                if started_at.elapsed() >= Duration::from_secs(5) {
+                    consec_failures = 0;
+                } else {
+                    consec_failures = consec_failures.saturating_add(1);
+                }
 
                 // Cleanly tear down stale HID session after wake before re-opening & re-enumerating.
                 IOHIDManagerRegisterDeviceMatchingCallback(mgr, None, std::ptr::null_mut());
@@ -3260,6 +3277,24 @@ mod mac_impl {
         });
     }
 
+    fn dispatch_gamepad(app: &AppHandle, snap: GamepadSnapshot) {
+        if let Ok(json) = serde_json::to_string(&snap) {
+            // `lib.rs` mirrors `kuro-gamepad` into OBS via `handle.listen`, which does not fire
+            // when bypassing `app.emit`, so push directly to OBS here (#161).
+            crate::obs::set_gamepad_state(snap.active, &json);
+            let dispatched =
+                crate::macos_window::eval_main_json_dispatch("__kuroDispatchGamepad", &json);
+            if !dispatched {
+                let _ = app.emit_to("main", "kuro-gamepad", snap);
+            }
+            if crate::is_live_window_open() {
+                let _ = app.emit_to("live", "kuro-gamepad", snap);
+            }
+        } else {
+            let _ = app.emit("kuro-gamepad", snap);
+        }
+    }
+
     pub fn run_loop(app: AppHandle, paused_guard: Arc<AtomicBool>) {
         let shared = Arc::new((Mutex::new(MacHidShared::default()), Condvar::new()));
         spawn_hid_runloop_thread(Arc::clone(&shared), Arc::clone(&paused_guard));
@@ -3270,7 +3305,7 @@ mod mac_impl {
                 if last_emitted.active {
                     last_emitted = GamepadSnapshot::default();
                     GAMEPAD_ACTIVE.store(false, Ordering::Relaxed);
-                    let _ = app.emit("kuro-gamepad", last_emitted);
+                    dispatch_gamepad(&app, last_emitted);
                 }
                 std::thread::sleep(Duration::from_millis(600));
                 continue;
@@ -3289,7 +3324,7 @@ mod mac_impl {
                 if last_emitted.active {
                     last_emitted = GamepadSnapshot::default();
                     GAMEPAD_ACTIVE.store(false, Ordering::Relaxed);
-                    let _ = app.emit("kuro-gamepad", last_emitted);
+                    dispatch_gamepad(&app, last_emitted);
                 }
                 let (lock, cvar) = &*shared;
                 if let Ok(guard) = lock.lock() {
@@ -3317,7 +3352,7 @@ mod mac_impl {
             if snap.differs_visibly(&last_emitted) {
                 last_emitted = snap;
                 GAMEPAD_ACTIVE.store(is_active, Ordering::Relaxed);
-                let _ = app.emit("kuro-gamepad", snap);
+                dispatch_gamepad(&app, snap);
             }
 
             let wait_ms = if is_active { 16 } else { 200 };

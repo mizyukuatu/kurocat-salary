@@ -9,16 +9,45 @@
     <div id="pet-stage" class="pet-stage">
       <canvas id="pet-canvas"></canvas>
       <canvas id="pet-canvas-3d" class="hidden"></canvas>
+      <canvas id="fishing-hud-canvas" class="fishing-hud-canvas hidden"></canvas>
+      <div id="fishing-top-bar" class="fishing-top-bar hidden" role="toolbar" aria-label="3D Fishing Controls"></div>
+      <div id="fishing-crown-choice" class="fishing-crown-choice hidden" role="dialog" aria-label="Golden Crown Choice"></div>
     </div>
     <div id="agent-bubble" class="agent-bubble-stack hidden" role="status" aria-live="polite"></div>
 
+    <div id="santa-hat-bubble" class="santa-hat-bubble hidden" role="status" aria-live="polite">
+      <span class="santa-hat-bubble-icon" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#f43f5e" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+      </span>
+      <span class="santa-hat-bubble-text" id="santa-hat-bubble-text" data-i18n="knitting.unlock_bubble">趁主人你休息，我亲手织了一顶圣诞帽！</span>
+      <button
+        class="santa-hat-bubble-close"
+        id="btn-santa-hat-bubble-close"
+        type="button"
+        data-i18n-title="knitting.close_title"
+        title="关闭提示"
+        aria-label="关闭提示"
+      >×</button>
+    </div>
+
     <div id="update-toast" class="update-toast hidden" role="status" aria-live="polite">
-      <span class="update-toast-text" id="update-toast-text">✨ 新版本</span>
-      <button class="update-toast-btn hidden" id="btn-toast-install" data-i18n="toast.btn_install" type="button">立即更新</button>
-      <button class="update-toast-btn hidden" id="btn-toast-unlock" data-i18n="toast.btn_unlock" type="button">解锁</button>
-      <button class="update-toast-btn hidden" id="btn-toast-admin" data-i18n="toast.btn_admin" type="button">管理员重启</button>
-      <button class="update-toast-btn secondary hidden" id="btn-toast-open" data-i18n="toast.btn_open" type="button">打开发布页</button>
-      <button class="update-toast-close" id="btn-toast-close" type="button" data-i18n-title="menu.close_title" title="关闭">×</button>
+      <div class="update-toast-head">
+        <span class="update-toast-text" id="update-toast-text">✨ 新版本</span>
+        <button class="update-toast-btn hidden" id="btn-toast-install" data-i18n="toast.btn_install" type="button">立即更新</button>
+        <button class="update-toast-btn secondary hidden" id="btn-toast-details" type="button" aria-expanded="false">详情 ▾</button>
+        <button class="update-toast-btn hidden" id="btn-toast-unlock" data-i18n="toast.btn_unlock" type="button">解锁</button>
+        <button class="update-toast-btn hidden" id="btn-toast-admin" data-i18n="toast.btn_admin" type="button">管理员重启</button>
+        <button class="update-toast-btn secondary hidden" id="btn-toast-open" data-i18n="toast.btn_open" type="button">打开发布页</button>
+        <button class="update-toast-close" id="btn-toast-close" type="button" data-i18n-title="menu.close_title" title="关闭">×</button>
+      </div>
+      <div class="update-toast-drawer hidden" id="update-toast-drawer">
+        <ul class="update-toast-notes" id="update-toast-notes"></ul>
+        <div class="update-toast-drawer-foot">
+          <button class="update-toast-link" id="btn-toast-changelog-link" data-i18n="toast.changelog_title" type="button">查看完整更新日志</button>
+        </div>
+      </div>
     </div>
 
     <div id="treat-hud-pill" class="treat-hud-pill hidden" role="status" aria-live="polite">
@@ -173,6 +202,14 @@
         <span data-i18n="menu.toggle_lock">锁定鼠标穿透（Alt 解锁）</span>
         <span class="menu-check" id="chk-lock"></span>
       </button>
+      <div class="menu-scale-row" id="hover-fade-row">
+        <span class="menu-scale-label" data-i18n="menu.hover_fade_short">遮挡透视</span>
+        <div class="render-mode-pills">
+          <button class="kb-pill active" data-hoverfade="off" data-i18n="menu.hover_fade_off" data-i18n-title="menu.hover_fade_off_title" type="button">关闭</button>
+          <button class="kb-pill" data-hoverfade="ctrl" data-i18n="menu.hover_fade_ctrl" data-i18n-title="menu.hover_fade_ctrl_title" type="button">按 Ctrl</button>
+          <button class="kb-pill" data-hoverfade="locked" data-i18n="menu.hover_fade_locked" data-i18n-title="menu.hover_fade_locked_title" type="button">锁定自动</button>
+        </div>
+      </div>
       <button class="menu-item" data-action="toggle-sound">
         <span data-i18n="menu.toggle_sound">摸头呼噜声</span>
         <span class="menu-check" id="chk-sound">✓</span>
@@ -346,8 +383,9 @@
       <div class="menu-scale-row">
         <span class="menu-scale-label" data-i18n="menu.perf_lang_label">帧率上限与界面语言</span>
         <div class="kb-pills">
-          <button class="kb-pill active" data-fpscap="0" data-i18n="menu.fps_auto" type="button">60 流畅</button>
-          <button class="kb-pill" data-fpscap="30" data-i18n="menu.fps_eco" type="button">30 省电</button>
+          <button class="kb-pill active" data-fpscap="0" data-i18n="menu.fps_auto" data-i18n-title="menu.fps_auto_title" title="日常 60 FPS，游戏或 CAD/设计软件前台自动省电 30 FPS" type="button">自动</button>
+          <button class="kb-pill" data-fpscap="60" data-i18n="menu.fps_60" data-i18n-title="menu.fps_60_title" title="始终保持 60 FPS，不因游戏或 CAD/设计软件自动降帧" type="button">60 帧</button>
+          <button class="kb-pill" data-fpscap="30" data-i18n="menu.fps_eco" data-i18n-title="menu.fps_eco_title" title="始终保持 30 FPS 省电模式" type="button">30 帧</button>
         </div>
         <div class="lang-pills">
           <button class="kb-pill active" data-lang="auto" data-i18n="menu.lang_auto" type="button">跟随系统</button>
@@ -375,7 +413,7 @@
       </button>
       <button class="menu-item" data-action="check-update" id="btn-check-update">
         <span id="update-btn-label">检查更新</span>
-        <span class="menu-hint" id="update-hint">v5.1.3</span>
+        <span class="menu-hint" id="update-hint">v5.2.0</span>
       </button>
       <button class="menu-item danger" data-action="quit">
         <span data-i18n="menu.quit">退出 KuroCat</span>

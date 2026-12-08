@@ -12,17 +12,19 @@ use windows_sys::Win32::Graphics::Gdi::{
     HBITMAP, HDC, HGDIOBJ, RGBQUAD,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW,
     GetWindowRect, IsWindowVisible, LoadCursorW, PostMessageW, PostQuitMessage,
     RegisterClassExW, SendMessageW, SetCursor, SetWindowPos, ShowWindow,
     TranslateMessage, UpdateLayeredWindow, GWL_EXSTYLE, HTCAPTION, HTCLIENT, HWND_NOTOPMOST,
-    HWND_TOPMOST, IDC_ARROW, IDC_HAND, MA_NOACTIVATE, MSG, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_APP, WM_CLOSE,
-    WM_DESTROY, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_LBUTTONDOWN, WM_MOUSEACTIVATE,
-    WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSEXW,
-    WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, MA_ACTIVATE,
+    HWND_TOPMOST, IDC_ARROW, IDC_HAND, MA_ACTIVATE, MA_NOACTIVATE, MSG, SWP_ASYNCWINDOWPOS,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    SW_SHOWNOACTIVATE, ULW_ALPHA,
+    WM_APP, WM_CAPTURECHANGED, WM_CLOSE, WM_DESTROY, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+    WM_MOVE, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
+    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 const WM_APP_PRESENT: u32 = WM_APP + 1;
@@ -33,6 +35,8 @@ const WM_APP_SET_CLICK_THROUGH: u32 = WM_APP + 5;
 const WM_APP_REASSERT_TOPMOST: u32 = WM_APP + 6;
 const WM_APP_SHUTDOWN: u32 = WM_APP + 7;
 const WM_APP_SET_OPACITY: u32 = WM_APP + 8;
+const WM_APP_RELEASE_CAPTURE: u32 = WM_APP + 9;
+const HOVER_FADE_ALPHA: u8 = 36;
 
 struct PendingFrame {
     width: u32,
@@ -49,7 +53,10 @@ struct Win7LayeredHub {
     over_cat: AtomicBool,
     dragging: AtomicBool,
     overlay_active: AtomicBool,
+    fishing_pointer_captured: AtomicBool,
+    treat_pointer_captured: AtomicBool,
     opacity_alpha: AtomicU8,
+    hover_fade: AtomicBool,
     present_queued: AtomicBool,
     presented_frames: AtomicIsize,
     dumped_once: AtomicBool,
@@ -68,7 +75,10 @@ fn hub() -> &'static Win7LayeredHub {
         over_cat: AtomicBool::new(false),
         dragging: AtomicBool::new(false),
         overlay_active: AtomicBool::new(false),
+        fishing_pointer_captured: AtomicBool::new(false),
+        treat_pointer_captured: AtomicBool::new(false),
         opacity_alpha: AtomicU8::new(255),
+        hover_fade: AtomicBool::new(false),
         present_queued: AtomicBool::new(false),
         presented_frames: AtomicIsize::new(0),
         dumped_once: AtomicBool::new(false),
@@ -80,6 +90,56 @@ fn hub() -> &'static Win7LayeredHub {
         }),
         app: Mutex::new(None),
     })
+}
+
+#[inline]
+fn compute_effective_ulw_alpha(base_alpha: u8, hover_fade: bool) -> u8 {
+    if hover_fade {
+        base_alpha.min(HOVER_FADE_ALPHA)
+    } else {
+        base_alpha
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Win7LButtonAction {
+    Fishing,
+    Treat,
+    WindowDrag,
+}
+
+#[inline]
+fn resolve_win7_lbutton_action(
+    fishing_active: bool,
+    treat_active: bool,
+    alt_pressed: bool,
+) -> Win7LButtonAction {
+    if !alt_pressed {
+        if fishing_active {
+            return Win7LButtonAction::Fishing;
+        }
+        if treat_active {
+            return Win7LButtonAction::Treat;
+        }
+    }
+    Win7LButtonAction::WindowDrag
+}
+
+#[inline]
+fn resolve_win7_interactive(
+    fishing_active: bool,
+    treat_active: bool,
+    click_through_locked: bool,
+    alt_pressed: bool,
+    hover_fade: bool,
+) -> bool {
+    if fishing_active || treat_active {
+        return true;
+    }
+    if hover_fade && !alt_pressed {
+        return false;
+    }
+    !click_through_locked || alt_pressed
 }
 
 /// Convert straight (un-premultiplied) RGBA bytes from HTML5 Canvas 2D `getImageData()`
@@ -248,10 +308,13 @@ impl DibPresenter {
                 cx: w as i32,
                 cy: h as i32,
             };
+            let base_alpha = hub().opacity_alpha.load(Ordering::Relaxed);
+            let effective_alpha =
+                compute_effective_ulw_alpha(base_alpha, hub().hover_fade.load(Ordering::Relaxed));
             let blend = BLENDFUNCTION {
                 BlendOp: AC_SRC_OVER as u8,
                 BlendFlags: 0,
-                SourceConstantAlpha: hub().opacity_alpha.load(Ordering::Relaxed),
+                SourceConstantAlpha: effective_alpha,
                 AlphaFormat: AC_SRC_ALPHA as u8,
             };
             // Passing pptDst = NULL keeps the current screen position untouched, so frames
@@ -316,16 +379,209 @@ fn present_latest_on_thread(hwnd: HWND) {
     }
 }
 
-fn is_interactive_now() -> bool {
+fn is_fishing_active_now() -> bool {
     let h = hub();
     if let Some(app) = h.app.lock().unwrap().as_ref() {
+        return app
+            .state::<AppState>()
+            .fishing_active
+            .load(Ordering::Relaxed);
+    }
+    false
+}
+
+fn is_treat_active_now() -> bool {
+    let h = hub();
+    if let Some(app) = h.app.lock().unwrap().as_ref() {
+        return app
+            .state::<AppState>()
+            .treat_active
+            .load(Ordering::Relaxed);
+    }
+    false
+}
+
+fn is_interactive_now() -> bool {
+    let h = hub();
+    let hover_fade = h.hover_fade.load(Ordering::Relaxed);
+    if let Some(app) = h.app.lock().unwrap().as_ref() {
         let state = app.state::<AppState>();
+        let fishing_active = state.fishing_active.load(Ordering::Relaxed);
+        let treat_active = state.treat_active.load(Ordering::Relaxed);
         let locked = state.settings.lock().unwrap().click_through_locked;
-        if locked && !crate::input_hook::is_alt_pressed() {
-            return false;
+        return resolve_win7_interactive(
+            fishing_active,
+            treat_active,
+            locked,
+            crate::input_hook::is_alt_pressed(),
+            hover_fade,
+        );
+    }
+    !hover_fade
+}
+
+#[inline]
+fn resolve_overlay_zorder_anchor(on_top: bool) -> HWND {
+    if on_top {
+        HWND_TOPMOST
+    } else {
+        HWND_NOTOPMOST
+    }
+}
+
+/// Keeps the clipped WebView2 overlay (`#agent-bubble`, `#santa-hat-bubble`, `#update-toast`,
+/// `#context-menu`, `#fishing-top-bar`, etc.) strictly above `ulw_hwnd` whenever `ulw_hwnd`
+/// changes Z-order (e.g. periodic `reassert_topmost()`, `set_always_on_top()`, or `set_visible(true)`),
+/// while keeping any open floating side panel (`menu` / `wardrobe`) above the clipped overlay.
+fn sync_overlay_zorder(on_top: bool) {
+    if !hub().overlay_active.load(Ordering::Relaxed) {
+        return;
+    }
+    let app_opt = hub().app.lock().unwrap().clone();
+    if let Some(app) = app_opt {
+        if let Some(main_win) = app.get_webview_window("main") {
+            if let Ok(raw) = main_win.hwnd() {
+                unsafe {
+                    let _ = SetWindowPos(
+                        raw.0 as HWND,
+                        resolve_overlay_zorder_anchor(on_top),
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+                    );
+                }
+            }
+        }
+        if on_top {
+            let state = app.state::<AppState>();
+            for (flag, label) in [
+                (&state.menu_open, "menu"),
+                (&state.wardrobe_open, "wardrobe"),
+            ] {
+                if flag.load(Ordering::Acquire) {
+                    if let Some(panel) = app.get_webview_window(label) {
+                        if let Ok(phwnd) = panel.hwnd() {
+                            let h = phwnd.0 as HWND;
+                            unsafe {
+                                if IsWindowVisible(h) != 0 {
+                                    let _ = SetWindowPos(
+                                        h,
+                                        HWND_TOPMOST,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        SWP_NOMOVE
+                                            | SWP_NOSIZE
+                                            | SWP_NOACTIVATE
+                                            | SWP_ASYNCWINDOWPOS,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    true
+}
+
+fn sync_overlay_position(hwnd: HWND) {
+    if !hub().overlay_active.load(Ordering::Relaxed) {
+        return;
+    }
+    let mut rc = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    unsafe {
+        if GetWindowRect(hwnd, &mut rc) == 0 {
+            return;
+        }
+    }
+    let app_opt = hub().app.lock().unwrap().clone();
+    if let Some(app) = app_opt {
+        if let Some(main_win) = app.get_webview_window("main") {
+            if let Ok(raw) = main_win.hwnd() {
+                unsafe {
+                    let _ = SetWindowPos(
+                        raw.0 as HWND,
+                        std::ptr::null_mut(),
+                        rc.left,
+                        rc.top,
+                        0,
+                        0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn emit_win7_fishing_pointer(hwnd: HWND, kind: &str, lparam: LPARAM, is_screen_coords: bool, delta: Option<i16>) {
+    let app_opt = hub().app.lock().unwrap().clone();
+    let Some(app) = app_opt else {
+        return;
+    };
+    let sf = app
+        .get_webview_window("main")
+        .and_then(|w| w.scale_factor().ok())
+        .unwrap_or(1.0)
+        .max(0.5);
+    let mut px = (lparam & 0xffff) as i16 as f64;
+    let mut py = ((lparam >> 16) & 0xffff) as i16 as f64;
+    if is_screen_coords {
+        let mut rc = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if unsafe { GetWindowRect(hwnd, &mut rc) } != 0 {
+            px -= rc.left as f64;
+            py -= rc.top as f64;
+        }
+    }
+    let _ = app.emit_to(
+        "main",
+        "kuro-win7-fishing-pointer",
+        serde_json::json!({
+            "kind": kind,
+            "x": px / sf,
+            "y": py / sf,
+            "delta": delta,
+            "altKey": crate::input_hook::is_alt_pressed(),
+        }),
+    );
+}
+
+fn emit_win7_treat_pointer(hwnd: HWND, kind: &str, lparam: LPARAM) {
+    let _ = hwnd;
+    let app_opt = hub().app.lock().unwrap().clone();
+    let Some(app) = app_opt else {
+        return;
+    };
+    let sf = app
+        .get_webview_window("main")
+        .and_then(|w| w.scale_factor().ok())
+        .unwrap_or(1.0)
+        .max(0.5);
+    let px = (lparam & 0xffff) as i16 as f64;
+    let py = ((lparam >> 16) & 0xffff) as i16 as f64;
+    let _ = app.emit_to(
+        "main",
+        "kuro-win7-treat-pointer",
+        serde_json::json!({
+            "kind": kind,
+            "x": px / sf,
+            "y": py / sf,
+        }),
+    );
 }
 
 fn persist_hwnd_position(hwnd: HWND) {
@@ -376,6 +632,7 @@ unsafe extern "system" fn ulw_wnd_proc(
                         0,
                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
                     );
+                    sync_overlay_zorder(true);
                 }
             }
             0
@@ -399,13 +656,14 @@ unsafe extern "system" fn ulw_wnd_proc(
             hub().always_on_top.store(on_top, Ordering::Relaxed);
             SetWindowPos(
                 hwnd,
-                if on_top { HWND_TOPMOST } else { HWND_NOTOPMOST },
+                resolve_overlay_zorder_anchor(on_top),
                 0,
                 0,
                 0,
                 0,
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
             );
+            sync_overlay_zorder(on_top);
             0
         }
         WM_APP_SET_CLICK_THROUGH => {
@@ -443,6 +701,7 @@ unsafe extern "system" fn ulw_wnd_proc(
                     0,
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
                 );
+                sync_overlay_zorder(true);
             }
             0
         }
@@ -454,6 +713,18 @@ unsafe extern "system" fn ulw_wnd_proc(
             let alpha = (wparam as u8).clamp(51, 255);
             hub().opacity_alpha.store(alpha, Ordering::Relaxed);
             present_latest_on_thread(hwnd);
+            0
+        }
+        WM_APP_RELEASE_CAPTURE => {
+            let had_fishing = hub().fishing_pointer_captured.swap(false, Ordering::AcqRel);
+            let had_treat = hub().treat_pointer_captured.swap(false, Ordering::AcqRel);
+            if had_fishing || had_treat {
+                let _ = ReleaseCapture();
+            }
+            0
+        }
+        WM_MOVE => {
+            sync_overlay_position(hwnd);
             0
         }
         WM_MOUSEACTIVATE => {
@@ -469,7 +740,9 @@ unsafe extern "system" fn ulw_wnd_proc(
         }
         WM_SETCURSOR => {
             if (lparam & 0xffff) == HTCLIENT as isize {
-                let want_hand = hub().over_cat.load(Ordering::Relaxed)
+                let want_hand = (hub().over_cat.load(Ordering::Relaxed)
+                    || is_fishing_active_now()
+                    || is_treat_active_now())
                     && !hub().click_through.load(Ordering::Relaxed);
                 let cursor_id = if want_hand { IDC_HAND } else { IDC_ARROW };
                 let hcur = LoadCursorW(std::ptr::null_mut(), cursor_id);
@@ -480,6 +753,27 @@ unsafe extern "system" fn ulw_wnd_proc(
             }
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
+        WM_MBUTTONDOWN => {
+            if !is_interactive_now() {
+                return 0;
+            }
+            let app_opt = hub().app.lock().unwrap().clone();
+            if let Some(app) = app_opt {
+                let _ = app.emit("kuro-win7-close-menu", ());
+                let state = app.state::<AppState>();
+                if state.fishing_active.load(Ordering::Relaxed)
+                    || state.treat_active.load(Ordering::Relaxed)
+                {
+                    let had_fishing = hub().fishing_pointer_captured.swap(false, Ordering::AcqRel);
+                    let had_treat = hub().treat_pointer_captured.swap(false, Ordering::AcqRel);
+                    if had_fishing || had_treat {
+                        let _ = ReleaseCapture();
+                    }
+                    crate::start_win7_native_drag(app);
+                }
+            }
+            0
+        }
         WM_LBUTTONDOWN => {
             if !is_interactive_now() {
                 return 0;
@@ -487,6 +781,28 @@ unsafe extern "system" fn ulw_wnd_proc(
             let app_opt = hub().app.lock().unwrap().clone();
             if let Some(ref app) = app_opt {
                 let _ = app.emit("kuro-win7-close-menu", ());
+                let state = app.state::<AppState>();
+                let action = resolve_win7_lbutton_action(
+                    state.fishing_active.load(Ordering::Relaxed),
+                    state.treat_active.load(Ordering::Relaxed),
+                    crate::input_hook::is_alt_pressed(),
+                );
+                match action {
+                    Win7LButtonAction::Fishing => {
+                        hub().fishing_pointer_captured.store(true, Ordering::Release);
+                        let _ = SetCapture(hwnd);
+                        emit_win7_fishing_pointer(hwnd, "down", lparam, false, None);
+                        return 0;
+                    }
+                    Win7LButtonAction::Treat => {
+                        hub().treat_pointer_captured.store(true, Ordering::Release);
+                        let _ = SetCapture(hwnd);
+                        emit_win7_treat_pointer(hwnd, "down", lparam);
+                        return 0;
+                    }
+                    Win7LButtonAction::WindowDrag => {}
+                }
+                crate::close_wardrobe_window_inner(app);
                 app.state::<AppState>()
                     .dragging
                     .store(true, Ordering::Relaxed);
@@ -500,8 +816,59 @@ unsafe extern "system" fn ulw_wnd_proc(
                     .dragging
                     .store(false, Ordering::Relaxed);
             }
+            sync_overlay_position(hwnd);
             persist_hwnd_position(hwnd);
             0
+        }
+        WM_MOUSEMOVE => {
+            if hub().fishing_pointer_captured.load(Ordering::Acquire) {
+                if crate::is_win_native_drag_active() {
+                    if hub().fishing_pointer_captured.swap(false, Ordering::AcqRel) {
+                        let _ = ReleaseCapture();
+                    }
+                } else {
+                    emit_win7_fishing_pointer(hwnd, "move", lparam, false, None);
+                }
+            } else if hub().treat_pointer_captured.load(Ordering::Acquire) {
+                if !is_treat_active_now() || crate::is_win_native_drag_active() {
+                    if hub().treat_pointer_captured.swap(false, Ordering::AcqRel) {
+                        let _ = ReleaseCapture();
+                    }
+                } else {
+                    emit_win7_treat_pointer(hwnd, "move", lparam);
+                }
+            }
+            0
+        }
+        WM_LBUTTONUP => {
+            if hub().fishing_pointer_captured.swap(false, Ordering::AcqRel) {
+                let _ = ReleaseCapture();
+                emit_win7_fishing_pointer(hwnd, "up", lparam, false, None);
+                return 0;
+            }
+            if hub().treat_pointer_captured.swap(false, Ordering::AcqRel) {
+                let _ = ReleaseCapture();
+                emit_win7_treat_pointer(hwnd, "up", lparam);
+                return 0;
+            }
+            0
+        }
+        WM_CAPTURECHANGED => {
+            if hub().fishing_pointer_captured.swap(false, Ordering::AcqRel) {
+                emit_win7_fishing_pointer(hwnd, "cancel", 0, false, None);
+            }
+            if hub().treat_pointer_captured.swap(false, Ordering::AcqRel) {
+                emit_win7_treat_pointer(hwnd, "cancel", 0);
+            }
+            0
+        }
+        WM_MOUSEWHEEL => {
+            if is_interactive_now() && is_fishing_active_now() {
+                let delta = ((wparam >> 16) & 0xffff) as i16;
+                emit_win7_fishing_pointer(hwnd, "wheel", lparam, true, Some(delta));
+                return 0;
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_ENTERSIZEMOVE => {
             hub().dragging.store(true, Ordering::Relaxed);
@@ -509,6 +876,7 @@ unsafe extern "system" fn ulw_wnd_proc(
         }
         WM_EXITSIZEMOVE => {
             hub().dragging.store(false, Ordering::Relaxed);
+            sync_overlay_position(hwnd);
             persist_hwnd_position(hwnd);
             0
         }
@@ -543,6 +911,8 @@ unsafe extern "system" fn ulw_wnd_proc(
         }
         WM_DESTROY => {
             PRESENTER.with(|cell| cell.borrow_mut().release());
+            hub().fishing_pointer_captured.store(false, Ordering::Release);
+            hub().treat_pointer_captured.store(false, Ordering::Release);
             hub().hwnd.store(0, Ordering::Release);
             PostQuitMessage(0);
             0
@@ -755,6 +1125,41 @@ pub fn set_opacity(opacity: f64) {
     }
 }
 
+pub fn set_hover_fade(active: bool) {
+    let prev = hub().hover_fade.swap(active, Ordering::Relaxed);
+    if prev != active {
+        if let Some(h) = hwnd() {
+            unsafe {
+                let _ = PostMessageW(h, WM_APP_PRESENT, 0, 0);
+            }
+        }
+    }
+}
+
+pub fn release_fishing_capture() {
+    if hub().fishing_pointer_captured.load(Ordering::Acquire) {
+        if let Some(h) = hwnd() {
+            unsafe {
+                let _ = PostMessageW(h, WM_APP_RELEASE_CAPTURE, 0, 0);
+            }
+        } else {
+            hub().fishing_pointer_captured.store(false, Ordering::Release);
+        }
+    }
+}
+
+pub fn release_treat_capture() {
+    if hub().treat_pointer_captured.load(Ordering::Acquire) {
+        if let Some(h) = hwnd() {
+            unsafe {
+                let _ = PostMessageW(h, WM_APP_RELEASE_CAPTURE, 0, 0);
+            }
+        } else {
+            hub().treat_pointer_captured.store(false, Ordering::Release);
+        }
+    }
+}
+
 pub fn shutdown() {
     if let Some(h) = hwnd() {
         unsafe {
@@ -878,5 +1283,66 @@ mod tests {
             presenter.release();
             let _ = DestroyWindow(hwnd);
         }
+    }
+
+    #[test]
+    fn effective_ulw_alpha_respects_hover_fade_cap_and_lower_user_opacity() {
+        assert_eq!(compute_effective_ulw_alpha(255, false), 255);
+        assert_eq!(compute_effective_ulw_alpha(120, false), 120);
+        // Hover-fade caps normal opacity down to HOVER_FADE_ALPHA (~14% = 36)
+        assert_eq!(compute_effective_ulw_alpha(255, true), HOVER_FADE_ALPHA);
+        assert_eq!(compute_effective_ulw_alpha(120, true), HOVER_FADE_ALPHA);
+        // Never brightens beyond an already lower base alpha
+        assert_eq!(compute_effective_ulw_alpha(20, true), 20);
+    }
+
+    #[test]
+    fn win7_interactive_guard_prioritizes_fishing_treat_and_hover_fade() {
+        // Signature: (fishing_active, treat_active, locked, alt_pressed, hover_fade)
+        // Normal unlocked state -> interactive
+        assert!(resolve_win7_interactive(false, false, false, false, false));
+        // Locked without Alt -> blocked; holding Alt -> interactive
+        assert!(!resolve_win7_interactive(false, false, true, false, false));
+        assert!(resolve_win7_interactive(false, false, true, true, false));
+        // Hover-fade active blocks clicks even when not locked (Ctrl hover-fade), unless Alt overrides
+        assert!(!resolve_win7_interactive(false, false, false, false, true));
+        assert!(resolve_win7_interactive(false, false, false, true, true));
+        // Active Fishing or Treat always remains interactive even if locked or stale hover_fade
+        assert!(resolve_win7_interactive(true, false, true, false, true));
+        assert!(resolve_win7_interactive(false, true, true, false, true));
+    }
+
+    #[test]
+    fn overlay_zorder_anchor_matches_topmost_state() {
+        assert_eq!(resolve_overlay_zorder_anchor(true), HWND_TOPMOST);
+        assert_eq!(resolve_overlay_zorder_anchor(false), HWND_NOTOPMOST);
+    }
+
+    #[test]
+    fn win7_lbutton_action_routes_treat_fishing_and_alt_drag() {
+        // Normal mode -> drag window
+        assert_eq!(
+            resolve_win7_lbutton_action(false, false, false),
+            Win7LButtonAction::WindowDrag
+        );
+        // Treat mode without Alt -> squeeze treat (must not drag pet window)
+        assert_eq!(
+            resolve_win7_lbutton_action(false, true, false),
+            Win7LButtonAction::Treat
+        );
+        // Treat mode with Alt held -> allow repositioning pet window
+        assert_eq!(
+            resolve_win7_lbutton_action(false, true, true),
+            Win7LButtonAction::WindowDrag
+        );
+        // Fishing mode without Alt -> cast/reel; with Alt -> drag window
+        assert_eq!(
+            resolve_win7_lbutton_action(true, false, false),
+            Win7LButtonAction::Fishing
+        );
+        assert_eq!(
+            resolve_win7_lbutton_action(true, false, true),
+            Win7LButtonAction::WindowDrag
+        );
     }
 }

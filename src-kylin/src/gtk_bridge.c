@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 #include <gdk/gdk.h>
 #include <gdk/gdkkeysyms.h>
+#include <gio/gio.h>
 #include <gtk/gtk.h>
 #include <malloc.h>
 #include <pthread.h>
@@ -25,6 +26,9 @@ typedef void (*KuroTrayActionFn)(const char *item_id);
 enum {
     KURO_WIN_EVENT_FOCUS_OUT = 1,
     KURO_WIN_EVENT_CLOSE_REQUESTED = 2,
+    KURO_WIN_EVENT_DISPLAY_SLEEP = 3,
+    KURO_WIN_EVENT_DISPLAY_WAKE = 4,
+    KURO_WIN_EVENT_FOCUS_IN = 5,
 };
 
 enum {
@@ -88,6 +92,11 @@ typedef struct {
     GtkWidget *webview;
     gboolean transparent;
     gboolean resizable;
+    gboolean lock_size;
+    int32_t target_w;
+    int32_t target_h;
+    guint restore_source_id;
+    int32_t restore_attempts;
     SnapshotClearState *snapshot_state;
 } KuroWindowHandle;
 
@@ -95,6 +104,190 @@ static pthread_t g_gtk_main_tid;
 static gboolean g_gtk_initialized = FALSE;
 static KuroWindowEventFn g_window_event_cb = NULL;
 static KuroTrayActionFn g_tray_action_cb = NULL;
+
+/* Async D-Bus session-lock & suspend monitor for 0-FPS display sleep freeze */
+static gboolean g_screensaver_active = FALSE;
+static gboolean g_system_sleeping = FALSE;
+static gboolean g_last_display_sleeping = FALSE;
+static GDBusConnection *g_session_bus = NULL;
+static GDBusConnection *g_system_bus = NULL;
+
+static void update_display_sleep_state(void) {
+    gboolean sleeping = (g_screensaver_active || g_system_sleeping) ? TRUE : FALSE;
+    if (sleeping == g_last_display_sleeping) {
+        return;
+    }
+    g_last_display_sleeping = sleeping;
+    if (g_window_event_cb) {
+        g_window_event_cb(
+            "main",
+            sleeping ? KURO_WIN_EVENT_DISPLAY_SLEEP : KURO_WIN_EVENT_DISPLAY_WAKE
+        );
+    }
+}
+
+static gboolean extract_first_bool_param(GVariant *params, gboolean *out) {
+    if (!params || !out) {
+        return FALSE;
+    }
+    if (!g_variant_is_container(params) || g_variant_n_children(params) < 1) {
+        return FALSE;
+    }
+    GVariant *child = g_variant_get_child_value(params, 0);
+    if (!child) {
+        return FALSE;
+    }
+    gboolean ok = FALSE;
+    if (g_variant_is_of_type(child, G_VARIANT_TYPE_BOOLEAN)) {
+        *out = g_variant_get_boolean(child);
+        ok = TRUE;
+    }
+    g_variant_unref(child);
+    return ok;
+}
+
+static void on_dbus_screensaver_active_changed(
+    GDBusConnection *connection,
+    const gchar *sender_name,
+    const gchar *object_path,
+    const gchar *interface_name,
+    const gchar *signal_name,
+    GVariant *parameters,
+    gpointer user_data
+) {
+    gboolean active = FALSE;
+    if (extract_first_bool_param(parameters, &active)) {
+        g_screensaver_active = active;
+        update_display_sleep_state();
+    }
+}
+
+static void on_dbus_ukui_lock(
+    GDBusConnection *connection,
+    const gchar *sender_name,
+    const gchar *object_path,
+    const gchar *interface_name,
+    const gchar *signal_name,
+    GVariant *parameters,
+    gpointer user_data
+) {
+    g_screensaver_active = TRUE;
+    update_display_sleep_state();
+}
+
+static void on_dbus_ukui_unlock(
+    GDBusConnection *connection,
+    const gchar *sender_name,
+    const gchar *object_path,
+    const gchar *interface_name,
+    const gchar *signal_name,
+    GVariant *parameters,
+    gpointer user_data
+) {
+    g_screensaver_active = FALSE;
+    update_display_sleep_state();
+}
+
+static void on_dbus_prepare_for_sleep(
+    GDBusConnection *connection,
+    const gchar *sender_name,
+    const gchar *object_path,
+    const gchar *interface_name,
+    const gchar *signal_name,
+    GVariant *parameters,
+    gpointer user_data
+) {
+    gboolean going_to_sleep = FALSE;
+    if (extract_first_bool_param(parameters, &going_to_sleep)) {
+        g_system_sleeping = going_to_sleep;
+        update_display_sleep_state();
+    }
+}
+
+static void on_session_bus_ready(GObject *source, GAsyncResult *res, gpointer user_data) {
+    GError *err = NULL;
+    GDBusConnection *bus = g_bus_get_finish(res, &err);
+    if (err) {
+        g_error_free(err);
+    }
+    if (!bus) {
+        return;
+    }
+    g_session_bus = bus;
+    const char *ifaces[4] = {
+        "org.ukui.ScreenSaver",
+        "org.freedesktop.ScreenSaver",
+        "org.gnome.ScreenSaver",
+        "org.mate.ScreenSaver",
+    };
+    for (int i = 0; i < 4; i++) {
+        g_dbus_connection_signal_subscribe(
+            bus,
+            NULL,
+            ifaces[i],
+            "ActiveChanged",
+            NULL,
+            NULL,
+            G_DBUS_SIGNAL_FLAGS_NONE,
+            on_dbus_screensaver_active_changed,
+            NULL,
+            NULL
+        );
+    }
+    g_dbus_connection_signal_subscribe(
+        bus,
+        NULL,
+        "org.ukui.ScreenSaver",
+        "lock",
+        NULL,
+        NULL,
+        G_DBUS_SIGNAL_FLAGS_NONE,
+        on_dbus_ukui_lock,
+        NULL,
+        NULL
+    );
+    g_dbus_connection_signal_subscribe(
+        bus,
+        NULL,
+        "org.ukui.ScreenSaver",
+        "unlock",
+        NULL,
+        NULL,
+        G_DBUS_SIGNAL_FLAGS_NONE,
+        on_dbus_ukui_unlock,
+        NULL,
+        NULL
+    );
+}
+
+static void on_system_bus_ready(GObject *source, GAsyncResult *res, gpointer user_data) {
+    GError *err = NULL;
+    GDBusConnection *bus = g_bus_get_finish(res, &err);
+    if (err) {
+        g_error_free(err);
+    }
+    if (!bus) {
+        return;
+    }
+    g_system_bus = bus;
+    g_dbus_connection_signal_subscribe(
+        bus,
+        "org.freedesktop.login1",
+        "org.freedesktop.login1.Manager",
+        "PrepareForSleep",
+        "/org/freedesktop/login1",
+        NULL,
+        G_DBUS_SIGNAL_FLAGS_NONE,
+        on_dbus_prepare_for_sleep,
+        NULL,
+        NULL
+    );
+}
+
+static void start_display_sleep_watchers(void) {
+    g_bus_get(G_BUS_TYPE_SESSION, NULL, on_session_bus_ready, NULL);
+    g_bus_get(G_BUS_TYPE_SYSTEM, NULL, on_system_bus_ready, NULL);
+}
 
 /* =========================================================================
  * Thread dispatch helper
@@ -132,6 +325,7 @@ int32_t kuro_gtk_init(KuroWindowEventFn win_cb, KuroTrayActionFn tray_cb) {
     if (ctx) {
         webkit_web_context_set_cache_model(ctx, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
     }
+    start_display_sleep_watchers();
     return 1;
 }
 
@@ -166,6 +360,14 @@ void kuro_gtk_run_main(void) {
 }
 
 void kuro_gtk_quit_main(void) {
+    if (g_session_bus) {
+        g_object_unref(g_session_bus);
+        g_session_bus = NULL;
+    }
+    if (g_system_bus) {
+        g_object_unref(g_system_bus);
+        g_system_bus = NULL;
+    }
     if (g_gtk_initialized) {
         gtk_main_quit();
     }
@@ -464,6 +666,14 @@ static gboolean on_webview_key_press(GtkWidget *widget, GdkEventKey *event, gpoi
     return FALSE;
 }
 
+static gboolean on_window_focus_in(GtkWidget *widget, GdkEventFocus *event, gpointer user_data) {
+    KuroWindowHandle *h = (KuroWindowHandle *)user_data;
+    if (h && g_window_event_cb) {
+        g_window_event_cb(h->label, KURO_WIN_EVENT_FOCUS_IN);
+    }
+    return FALSE;
+}
+
 static gboolean on_window_focus_out(GtkWidget *widget, GdkEventFocus *event, gpointer user_data) {
     KuroWindowHandle *h = (KuroWindowHandle *)user_data;
     if (h && g_window_event_cb) {
@@ -479,6 +689,101 @@ static gboolean on_window_delete_event(GtkWidget *widget, GdkEvent *event, gpoin
         if (prevent != 0) {
             return TRUE;
         }
+    }
+    return FALSE;
+}
+
+static void apply_locked_size_now(KuroWindowHandle *h, int32_t lw, int32_t lh) {
+    if (!h || !h->window || !GTK_IS_WINDOW(h->window)) return;
+    if (lw < 1) lw = 1;
+    if (lh < 1) lh = 1;
+    h->target_w = lw;
+    h->target_h = lh;
+    if (h->lock_size) {
+        GdkGeometry hints;
+        memset(&hints, 0, sizeof(hints));
+        hints.min_width = lw;
+        hints.min_height = lh;
+        hints.max_width = lw;
+        hints.max_height = lh;
+        gtk_window_set_geometry_hints(
+            GTK_WINDOW(h->window),
+            NULL,
+            &hints,
+            (GdkWindowHints)(GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE)
+        );
+        gtk_widget_set_size_request(h->window, lw, lh);
+    }
+    gtk_window_resize(GTK_WINDOW(h->window), lw, lh);
+    GdkWindow *gdk_win = gtk_widget_get_window(h->window);
+    if (gdk_win) {
+        gdk_window_resize(gdk_win, lw, lh);
+        GdkDisplay *disp = gdk_window_get_display(gdk_win);
+        if (disp) {
+            gdk_display_flush(disp);
+        }
+    }
+}
+
+static gboolean on_restore_locked_size(gpointer user_data) {
+    KuroWindowHandle *h = (KuroWindowHandle *)user_data;
+    if (!h) return G_SOURCE_REMOVE;
+    h->restore_source_id = 0;
+    if (!h->window || !GTK_IS_WINDOW(h->window) || !h->lock_size) {
+        return G_SOURCE_REMOVE;
+    }
+    apply_locked_size_now(h, h->target_w, h->target_h);
+    return G_SOURCE_REMOVE;
+}
+
+static void schedule_locked_size_restore(KuroWindowHandle *h) {
+    if (!h || !h->lock_size || h->target_w < 1 || h->target_h < 1) return;
+    if (h->restore_source_id == 0) {
+        h->restore_source_id = g_idle_add_full(
+            G_PRIORITY_DEFAULT_IDLE,
+            on_restore_locked_size,
+            h,
+            NULL
+        );
+    }
+}
+
+static gboolean on_window_state_event(GtkWidget *widget, GdkEventWindowState *event, gpointer user_data) {
+    KuroWindowHandle *h = (KuroWindowHandle *)user_data;
+    if (!h || !h->lock_size || !event || !GTK_IS_WINDOW(widget)) {
+        return FALSE;
+    }
+    GdkWindowState st = event->new_window_state;
+    if (st & GDK_WINDOW_STATE_MAXIMIZED) {
+        gtk_window_unmaximize(GTK_WINDOW(widget));
+        h->restore_attempts = 0;
+        schedule_locked_size_restore(h);
+    }
+    if (st & GDK_WINDOW_STATE_FULLSCREEN) {
+        gtk_window_unfullscreen(GTK_WINDOW(widget));
+        h->restore_attempts = 0;
+        schedule_locked_size_restore(h);
+    }
+    if (st & GDK_WINDOW_STATE_TILED) {
+        h->restore_attempts = 0;
+        schedule_locked_size_restore(h);
+    }
+    return FALSE;
+}
+
+static gboolean on_window_configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointer user_data) {
+    (void)widget;
+    KuroWindowHandle *h = (KuroWindowHandle *)user_data;
+    if (!h || !h->lock_size || !event || h->target_w < 1 || h->target_h < 1) {
+        return FALSE;
+    }
+    if (abs(event->width - h->target_w) > 4 || abs(event->height - h->target_h) > 4) {
+        if (h->restore_attempts < 4) {
+            h->restore_attempts++;
+            schedule_locked_size_restore(h);
+        }
+    } else {
+        h->restore_attempts = 0;
     }
     return FALSE;
 }
@@ -510,9 +815,11 @@ void *kuro_win_create(
     h->label = strdup(label ? label : "main");
     h->transparent = transparent ? TRUE : FALSE;
     h->resizable = resizable ? TRUE : FALSE;
+    h->lock_size = (!decorated && !resizable) ? TRUE : FALSE;
 
     GtkWidget *win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     h->window = win;
+    gtk_window_set_gravity(GTK_WINDOW(win), GDK_GRAVITY_NORTH_WEST);
 
     if (transparent) {
         GdkScreen *screen = gtk_widget_get_screen(win);
@@ -548,8 +855,12 @@ void *kuro_win_create(
 
     int init_w = width > 1 ? width : 420;
     int init_h = height > 1 ? height : 440;
+    h->target_w = init_w;
+    h->target_h = init_h;
     gtk_window_set_default_size(GTK_WINDOW(win), init_w, init_h);
-    if (!resizable) {
+    if (h->lock_size) {
+        apply_locked_size_now(h, init_w, init_h);
+    } else if (!resizable) {
         gtk_widget_set_size_request(win, init_w, init_h);
     }
 
@@ -569,6 +880,8 @@ void *kuro_win_create(
     GtkWidget *wv = webkit_web_view_new_with_user_content_manager(ucm);
     g_object_unref(ucm);
     h->webview = wv;
+    /* Keep child minimum requisition at 1x1 so compact scales (20%-35%) never get clamped upward. */
+    gtk_widget_set_size_request(wv, 1, 1);
 
     if (transparent) {
         GdkRGBA bg = {0.0, 0.0, 0.0, 0.0};
@@ -617,8 +930,13 @@ void *kuro_win_create(
 
     gtk_container_add(GTK_CONTAINER(win), wv);
 
+    g_signal_connect(win, "focus-in-event", G_CALLBACK(on_window_focus_in), h);
     g_signal_connect(win, "focus-out-event", G_CALLBACK(on_window_focus_out), h);
     g_signal_connect(win, "delete-event", G_CALLBACK(on_window_delete_event), h);
+    if (h->lock_size) {
+        g_signal_connect(win, "window-state-event", G_CALLBACK(on_window_state_event), h);
+        g_signal_connect(win, "configure-event", G_CALLBACK(on_window_configure_event), h);
+    }
 
     if (url && url[0] != '\0') {
         webkit_web_view_load_uri(WEBKIT_WEB_VIEW(wv), url);
@@ -635,6 +953,10 @@ void *kuro_win_create(
 void kuro_win_destroy(void *raw) {
     KuroWindowHandle *h = (KuroWindowHandle *)raw;
     if (!h) return;
+    if (h->restore_source_id != 0) {
+        g_source_remove(h->restore_source_id);
+        h->restore_source_id = 0;
+    }
     if (h->snapshot_state) {
         if (h->snapshot_state->current) {
             cairo_surface_destroy(h->snapshot_state->current);
@@ -681,9 +1003,14 @@ void kuro_win_set_always_on_top(void *raw, int32_t on_top) {
 void kuro_win_set_opacity(void *raw, double opacity) {
     KuroWindowHandle *h = (KuroWindowHandle *)raw;
     if (!h || !h->window) return;
-    if (opacity < 0.2) opacity = 0.2;
+    if (opacity < 0.10) opacity = 0.10;
     if (opacity > 1.0) opacity = 1.0;
     gtk_widget_set_opacity(h->window, opacity);
+}
+
+static int32_t div_round_signed(int32_t val, int32_t sf) {
+    if (sf <= 1) return val;
+    return val >= 0 ? (val + sf / 2) / sf : (val - sf / 2) / sf;
 }
 
 void kuro_win_set_pos_phys(void *raw, int32_t px, int32_t py) {
@@ -691,7 +1018,17 @@ void kuro_win_set_pos_phys(void *raw, int32_t px, int32_t py) {
     if (!h || !h->window) return;
     int sf = gtk_widget_get_scale_factor(h->window);
     if (sf < 1) sf = 1;
-    gtk_window_move(GTK_WINDOW(h->window), px / sf, py / sf);
+    int lx = div_round_signed(px, sf);
+    int ly = div_round_signed(py, sf);
+    gtk_window_move(GTK_WINDOW(h->window), lx, ly);
+    GdkWindow *gdk_win = gtk_widget_get_window(h->window);
+    if (gdk_win) {
+        gdk_window_move(gdk_win, lx, ly);
+        GdkDisplay *disp = gdk_window_get_display(gdk_win);
+        if (disp) {
+            gdk_display_flush(disp);
+        }
+    }
 }
 
 void kuro_win_set_size_logical(void *raw, int32_t lw, int32_t lh) {
@@ -699,6 +1036,15 @@ void kuro_win_set_size_logical(void *raw, int32_t lw, int32_t lh) {
     if (!h || !h->window) return;
     if (lw < 1) lw = 1;
     if (lh < 1) lh = 1;
+    h->restore_attempts = 0;
+    if (h->restore_source_id != 0) {
+        g_source_remove(h->restore_source_id);
+        h->restore_source_id = 0;
+    }
+    if (h->lock_size) {
+        apply_locked_size_now(h, lw, lh);
+        return;
+    }
     if (!h->resizable) {
         gtk_widget_set_size_request(h->window, lw, lh);
     }
@@ -724,8 +1070,16 @@ void kuro_win_get_geom(void *raw, KuroWindowGeom *out) {
     int sf = gtk_widget_get_scale_factor(h->window);
     if (sf < 1) sf = 1;
     int lx = 0, ly = 0, lw = 0, lh = 0;
-    gtk_window_get_position(GTK_WINDOW(h->window), &lx, &ly);
-    gtk_window_get_size(GTK_WINDOW(h->window), &lw, &lh);
+    GdkWindow *gdk_win = gtk_widget_get_window(h->window);
+    if (gdk_win && gtk_widget_get_mapped(h->window)) {
+        gdk_window_get_origin(gdk_win, &lx, &ly);
+        lw = gdk_window_get_width(gdk_win);
+        lh = gdk_window_get_height(gdk_win);
+    }
+    if (lw <= 0 || lh <= 0) {
+        gtk_window_get_position(GTK_WINDOW(h->window), &lx, &ly);
+        gtk_window_get_size(GTK_WINDOW(h->window), &lw, &lh);
+    }
     out->x = lx * sf;
     out->y = ly * sf;
     out->w = lw * sf;
@@ -746,6 +1100,27 @@ void kuro_win_begin_drag(void *raw) {
     gint rx = 0, ry = 0;
     gdk_device_get_position(pointer, NULL, &rx, &ry);
     gtk_window_begin_move_drag(GTK_WINDOW(h->window), 1, rx, ry, GDK_CURRENT_TIME);
+}
+
+int32_t kuro_get_pointer_button_mask(void) {
+    if (!g_gtk_initialized) return 0;
+    GdkDisplay *display = gdk_display_get_default();
+    if (!display) return 0;
+    GdkSeat *seat = gdk_display_get_default_seat(display);
+    if (!seat) return 0;
+    GdkDevice *pointer = gdk_seat_get_pointer(seat);
+    if (!pointer) return 0;
+    GdkScreen *screen = NULL;
+    gdk_device_get_position(pointer, &screen, NULL, NULL);
+    GdkWindow *root = screen ? gdk_screen_get_root_window(screen) : gdk_get_default_root_window();
+    if (!root) return 0;
+    GdkModifierType mask = 0;
+    gdk_window_get_device_position(root, pointer, NULL, NULL, &mask);
+    int32_t bits = 0;
+    if (mask & GDK_BUTTON1_MASK) bits |= 1;
+    if (mask & GDK_BUTTON2_MASK) bits |= 2;
+    if (mask & GDK_BUTTON3_MASK) bits |= 4;
+    return bits;
 }
 
 void kuro_win_set_input_region(void *raw, int32_t mode, const int32_t *rects_xywh, int32_t count) {

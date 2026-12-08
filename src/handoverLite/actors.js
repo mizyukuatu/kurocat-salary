@@ -16,9 +16,10 @@ export function installActors(loadArt, loadData) {
   'use strict';
   const contactTime=.72, touch=[806.42,390.51], seat=502.57, floor=560;
   actors.cueTime=contactTime;
-  let native,lighting,face,neck,lids,views,lidParts,preparing,plate,overlap;
+  let native,lighting,face,neck,lids,views,lidParts,preparing,plate,overlap,ensureCoat;
   const motion={};
   let tileWidth=64,tileHeight=50,eyeStates,tread,seatMix,seatPhoto;
+  let headBox=[210,165,420,367],skipNeckMask=false;
   let warmTimer=null, disposed=false;
   // Coordinates in the shared outlines are alternating x/y steps. Store the
   // change from the preceding step on each axis and expand each stroke once.
@@ -66,13 +67,16 @@ export function installActors(loadArt, loadData) {
   ]).then(async ([n,l,h,m,e,data])=>{
     if(data.texture)[tileWidth,tileHeight]=data.texture;
     eyeStates=data.eyeStates;
+    headBox=data.headBox||[210,165,420,367];
+    skipNeckMask=Boolean(data.skipNeckMask);
+    ensureCoat=typeof data.ensureCoat==='function'?data.ensureCoat:null;
     const strokes=data.strokes.map(decodeStroke);
     for(const [name,rows] of Object.entries(data.geometry))motion[name]={frames:rows.map(row=>{
       const [i,ox,oy,w,h,px,py,nx,ny,feet,head,torso,hand]=row;
       const spine=['flinch','watch','recover'].includes(name)?[]:null;
       const coatPath=trace(torso,strokes,spine);
       const rect=data.coatRects?.[i] || [i%10*(tileWidth+2)+1,Math.floor(i/10)*(tileHeight+2)+1,tileWidth,tileHeight];
-      return [rect[0],rect[1],w,h,ox,oy,px,py,nx,ny,feet,head,coatPath,trace(hand,strokes),spine?registerHackles(spine,head):null,rect[2],rect[3]];
+      return [rect[0],rect[1],w,h,ox,oy,px,py,nx,ny,feet,head,coatPath,trace(hand,strokes),spine?registerHackles(spine,head):null,rect[2],rect[3],i];
     })};
     native=n;lighting=l;face=h;neck=m;lids=e;views=data.views;lidParts=data.lids;
     // Register each walk exposure to the sole bearing weight. These distances
@@ -92,7 +96,7 @@ export function installActors(loadArt, loadData) {
     // remaining poses warm incrementally between frames so cold switches start fast
     // without synchronous mid-animation `getImageData()` stalls.
     const pendingThroats=[];
-    for(const name of ['walk','extend','flinch','watch','recover','lower']){
+    if(!skipNeckMask) for(const name of ['walk','extend','flinch','watch','recover','lower']){
       const clip=motion[name];
       if(!clip)continue;
       for(const f of clip.frames){
@@ -119,10 +123,11 @@ export function installActors(loadArt, loadData) {
       throatImgData=null;
     };
     const warmStart=performance.now();
-    // Warm only the opening ~8ms (walk & reach entry) up front; later poses warm
-    // lazily on-demand in neckTransition() (~0.25ms each) so interrupting a switch
-    // mid-animation never churns 80 unused throat patches in the background.
-    while(performance.now()-warmStart<8 && warmOne()){}
+    // Warm only the opening walk entry up front (capped at 3 frames when progressive
+    // coat baking is active so we never force-bake later poses before frame 0).
+    const warmLimit=ensureCoat ? 3 : pendingThroats.length;
+    let warmed=0;
+    while(warmed<warmLimit && performance.now()-warmStart<8 && warmOne()){warmed++;}
     finishWarm();
     }).catch(err=>{preparing=null;throw err;});
     return preparing;
@@ -132,7 +137,9 @@ export function installActors(loadArt, loadData) {
     return readFrequently ? c.getContext('2d',{willReadFrequently:true}) : c.getContext('2d');
   }
   function drawCoat(ctx,f,x,y,part) {
-    if(!part)return;ctx.save();ctx.translate(x,y);ctx.clip(part,'evenodd');
+    if(!part)return;
+    if(ensureCoat)ensureCoat(f[17]);
+    ctx.save();ctx.translate(x,y);ctx.clip(part,'evenodd');
     ctx.drawImage(lighting,f[0],f[1],f[15],f[16],f[4],f[5],f[2],f[3]);ctx.restore();
   }
   function movingCoat(ctx,f,x,y,part,soleOffset) {
@@ -178,6 +185,7 @@ export function installActors(loadArt, loadData) {
   function drawHackles(ctx,f,x,y,strength) {
     const locks=f[14];
     if(!locks||strength<=0)return;
+    if(ensureCoat)ensureCoat(f[17]);
     const path=new Path2D();
     let tallest=0;
     for(const {left,right,tip,baseL,baseR,baseTip,height} of locks){
@@ -203,7 +211,8 @@ export function installActors(loadArt, loadData) {
 
   function drawHead(ctx,h,f,x,y) {
     const view=views.reduce((a,b)=>Math.abs(b[0]-h.yaw)<Math.abs(a[0]-h.yaw)?b:a);
-    const [,sx,sy,w,height]=view,rx=w/420,ry=height/367,s=h.width/400;
+    const [hOx,hOy,hBw,hBh]=headBox;
+    const [,sx,sy,w,height]=view,rx=w/hBw,ry=height/hBh,s=h.width/400;
     if(!plate||plate.canvas.width<w||plate.canvas.height<height){
       plate=acquirePooledCanvas('actor-plate',Math.max(420,w),Math.max(367,height),false).ctx;
     }
@@ -211,7 +220,7 @@ export function installActors(loadArt, loadData) {
       overlap=acquirePooledCanvas('actor-overlap',Math.max(420,w),Math.max(367,height),false).ctx;
     }
     plate.clearRect(0,0,w,height);plate.drawImage(face,sx,sy,w,height,0,0,w,height);
-    if(view[0]===0){
+    if(view[0]===0 && !skipNeckMask){
       // A frontal guest already uses the seated pet's eyes and whiskers.
       // Sample that face at its registered location even during the last
       // few moving cels, so the desktop handoff has just one set of pupils.
@@ -236,14 +245,16 @@ export function installActors(loadArt, loadData) {
       }
       plate.restore();
     }
-    overlap.clearRect(0,0,w,height);overlap.save();
-    overlap.scale(rx,ry);overlap.translate(210,165);overlap.scale(1/s,1/s);
-    overlap.translate(x-h.x,y-h.y);overlap.fill(f[12],'evenodd');overlap.restore();
-    overlap.globalCompositeOperation='source-in';overlap.drawImage(neck,sx*neck.width/face.width,sy*neck.height/face.height,
-      w*neck.width/face.width,height*neck.height/face.height,0,0,w,height);
-    overlap.globalCompositeOperation='source-over';plate.globalCompositeOperation='destination-out';
-    plate.drawImage(overlap.canvas,0,0,w,height,0,0,w,height);plate.globalCompositeOperation='source-over';
-    ctx.drawImage(plate.canvas,0,0,w,height,h.x-210*s,h.y-165*s,420*s,367*s);
+    if(!skipNeckMask){
+      overlap.clearRect(0,0,w,height);overlap.save();
+      overlap.scale(rx,ry);overlap.translate(hOx,hOy);overlap.scale(1/s,1/s);
+      overlap.translate(x-h.x,y-h.y);overlap.fill(f[12],'evenodd');overlap.restore();
+      overlap.globalCompositeOperation='source-in';overlap.drawImage(neck,sx*neck.width/face.width,sy*neck.height/face.height,
+        w*neck.width/face.width,height*neck.height/face.height,0,0,w,height);
+      overlap.globalCompositeOperation='source-over';plate.globalCompositeOperation='destination-out';
+      plate.drawImage(overlap.canvas,0,0,w,height,0,0,w,height);plate.globalCompositeOperation='source-over';
+    }
+    ctx.drawImage(plate.canvas,0,0,w,height,h.x-hOx*s,h.y-hOy*s,hBw*s,hBh*s);
   }
 
   // Reconstruct the small throat sector from this pose's cheek and chest.
@@ -257,7 +268,7 @@ export function installActors(loadArt, loadData) {
   const neckBox={x:32,y:205,w:296,h:225,scale:.36};
   const THROAT_COLS=10, THROAT_MAX_SLOTS=100;
   function neckTransition(ctx,h,f,x,y) {
-    if(disposed||throatReadbackFailed)return;
+    if(skipNeckMask||disposed||throatReadbackFailed)return;
     const armDown=smooth(between(.65,.87,(f[7]-f[11][1])/f[11][2]));
     if(h.yaw<30||!armDown)return;
     let patch=neckCache.get(f);
@@ -556,7 +567,7 @@ export function installActors(loadArt, loadData) {
     shrinkSurface(neckSample); neckSample = null;
     shrinkSurface(throatAtlas); throatAtlas = null;
     throatImgData = null;
-    native = lighting = face = neck = lids = null;
+    native = lighting = face = neck = lids = ensureCoat = null;
     preparing = null;
   };
 })();
