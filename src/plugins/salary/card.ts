@@ -377,6 +377,10 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
       if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
       drag.moved = true;
       root.classList.add('kuro-dragging');
+      // 拖动期间每次移动都重申"整个窗口可交互"：
+      // 只要有一帧被别的 syncBounds 覆盖回卡片矩形，鼠标移出卡片就会被
+      // click-through 穿透到桌面，拖拽当场断掉（表现为"只能在小框里挪"）。
+      ctx.setOverlayBounds(FULL_WINDOW);
       const rect = root.getBoundingClientRect();
       const w = window.innerWidth || 1;
       const h2 = window.innerHeight || 1;
