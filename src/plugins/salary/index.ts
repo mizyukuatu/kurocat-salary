@@ -1,7 +1,6 @@
 import type { PetPlugin, PluginContext } from '../types';
 import { DEFAULT_SALARY, type SalaryConfig } from './engine';
 import { createSalaryCard, isHostFishing } from './card';
-import { renderSalarySettings } from './settings';
 
 const PLUGIN_ID = 'salary';
 
@@ -26,6 +25,12 @@ function ensureCard(ctx: PluginContext): void {
   });
 }
 
+/**
+ * 工资条：双击小猫显示 / 隐藏。
+ *
+ * 菜单里的「💰 工资」设置页已经下线（功能重复），改参数请去
+ * 右键小猫 →「互动」→「互动技能」→「今日工资」里的「设置」页。
+ */
 export const salaryPlugin: PetPlugin = {
   id: PLUGIN_ID,
 
@@ -40,7 +45,7 @@ export const salaryPlugin: PetPlugin = {
 
     ensureCard(ctx);
 
-    // 已经开着就直接收起（再点一次猫等于"关掉"）
+    // 已经开着就直接收起（再双击小猫等于"关掉"）
     if (card?.isOpen()) {
       card.hide();
       return;
@@ -48,16 +53,10 @@ export const salaryPlugin: PetPlugin = {
     if (!cfg.enabled) return;
 
     card?.show();
-    // 菜单里可能刚改过参数，异步拉一次最新配置再重绘
+    // 技能版里可能刚改过，这里只读自己的配置；异步拉一次保证是最新的
     void loadConfig(ctx).then((latest) => {
       cfg = latest;
       card?.refresh();
     });
-  },
-
-  menuTab: {
-    id: PLUGIN_ID,
-    label: '💰 工资',
-    render: renderSalarySettings,
   },
 };
