@@ -43,6 +43,24 @@ export function isHostFishing(): boolean {
   return Boolean(bar && !bar.classList.contains('hidden'));
 }
 
+/** 默认让开皇冠/耳朵的高度 */
+const DEFAULT_TOP = 24;
+
+/**
+ * 顶部还可能有 AI 状态气泡（思考中、费用、打字中…），贴着窗口顶会被它压住。
+ * 返回气泡底边，让工资条排到它下面；没有气泡时回到默认高度。
+ */
+function resolveOverlayTop(): number {
+  const bubble = document.getElementById('agent-bubble');
+  if (bubble && !bubble.classList.contains('hidden')) {
+    const r = bubble.getBoundingClientRect();
+    if (r.height > 4 && r.bottom > 0) {
+      return Math.round(r.bottom) + 6;
+    }
+  }
+  return DEFAULT_TOP;
+}
+
 export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
   let open = false;
   let expanded = false;
@@ -58,6 +76,16 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
   const closeBtn = h('button', 'kuro-salary-close', '×');
   closeBtn.type = 'button';
   closeBtn.title = '关闭';
+
+  // 上下微调：顶上有 AI 气泡或皇冠时，靠它把卡片挪开
+  const upBtn = h('button', 'kuro-salary-shift', '↑');
+  upBtn.type = 'button';
+  upBtn.dataset.dir = '-1';
+  upBtn.title = '上移';
+  const downBtn = h('button', 'kuro-salary-shift', '↓');
+  downBtn.type = 'button';
+  downBtn.dataset.dir = '1';
+  downBtn.title = '下移';
 
   const main = h('div', 'kuro-salary-main');
   const amountRow = h('div', 'kuro-salary-amount');
@@ -95,7 +123,7 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
   const quoteEl = h('div', 'kuro-salary-quote');
   detail.append(grid, wishEl, quoteEl);
 
-  root.append(closeBtn, main, detail);
+  root.append(closeBtn, upBtn, downBtn, main, detail);
   document.body.appendChild(root);
 
   // ---------- 渲染 ----------
@@ -162,9 +190,23 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
     }
   }
 
+  let lastAutoTop = -1;
+
+  /** 没被用户拖过时，跟着 AI 气泡的高度自动上下挪 */
+  function syncAutoPos(): void {
+    const cfgNow = bridge.getConfig();
+    const hasSaved = typeof cfgNow.cardX === 'number' && typeof cfgNow.cardY === 'number';
+    if (hasSaved) return;
+    const target = resolveOverlayTop();
+    if (target === lastAutoTop) return;
+    lastAutoTop = target;
+    applyPos();
+  }
+
   function loop(): void {
     if (!open) return;
     syncFishingMute();
+    syncAutoPos();
     render();
     rafId = requestAnimationFrame(loop);
   }
@@ -208,9 +250,24 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
       Number.isFinite(cfg.cardY);
     const x = hasPos ? (cfg.cardX as number) * w : (w - rect.width) / 2;
     // 默认贴死窗口上沿：猫耳上方留白最少，卡片不再压到耳朵
-    const y = hasPos ? (cfg.cardY as number) * h2 : 0;
+    const y = hasPos ? (cfg.cardY as number) * h2 : resolveOverlayTop();
     root.style.left = `${Math.max(0, Math.min(w - rect.width, x))}px`;
     root.style.top = `${Math.max(0, Math.min(h2 - rect.height, y))}px`;
+  }
+
+  /** 手动上/下挪卡片，并把位置存下来（手动优先于自动避让） */
+  function shiftCardBy(dy: number): void {
+    const host = root.parentElement;
+    if (!host) return;
+    const h2 = host.clientHeight;
+    const w = host.clientWidth;
+    const rect = root.getBoundingClientRect();
+    const hostRect = host.getBoundingClientRect();
+    const curTop = rect.top - hostRect.top;
+    const maxTop = Math.max(0, h2 - rect.height);
+    const nextTop = Math.max(0, Math.min(maxTop, curTop + dy));
+    root.style.top = `${nextTop}px`;
+    bridge.savePos((rect.left - hostRect.left) / w, nextTop / h2);
   }
 
   function clampIntoView(): void {
@@ -285,6 +342,13 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
   root.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     if ((event.target as HTMLElement).closest('.kuro-salary-close')) return;
+
+    const shiftBtn = (event.target as HTMLElement).closest<HTMLElement>('.kuro-salary-shift');
+    if (shiftBtn) {
+      event.stopPropagation();
+      shiftCardBy(Number(shiftBtn.dataset.dir) * 18);
+      return;
+    }
     const rect = root.getBoundingClientRect();
     drag = {
       pointerId: event.pointerId,
