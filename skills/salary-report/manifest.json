@@ -42,9 +42,9 @@
     "ja-JP": "給料が秒単位で増えていく。今日稼いだものも一目で"
   },
   "description": {
-    "zh-CN": "在本地按秒计算今天已经赚到的工资：支持日薪与月薪、自定义上下班时间、午休不计薪、加班倍率、发薪日与工作日。展开还能看到时薪、本月累计、距发薪日，以及「今天赚到了一顿火锅」这类心愿单提示和每小时轮换的毒鸡汤。面板顶部会实时拍下你此刻正在养的猫（含皇冠、饰品、键盘），一起看着工资往上跳。全部参数只存在本机，纯离线计算，不联网。",
+    "zh-CN": "在本地按秒计算今天已经赚到的工资：支持日薪与月薪、自定义上下班时间、午休不计薪、加班倍率、发薪日与工作日。展开还能看到时薪、本月累计、距发薪日，以及「今天赚到了一顿火锅」这类心愿单提示和每小时轮换的毒鸡汤。面板顶部会实时拍下你此刻正在养的猫（含皇冠、饰品、键盘），一起看着工资往上跳。全部参数只存在本机，纯离线计算，不联网。【怎么显示/隐藏】右键桌面小猫 → 切到「互动」→ 在「互动技能」里点「今日工资」就会弹出面板；点面板右上角 × 或直接关窗口即可隐藏。",
     "zh-TW": "在本機按秒計算今天已經賺到的薪水：支援日薪與月薪、自訂上下班時間、午休不計薪、加班倍率、發薪日與工作日。展開還能看到時薪、本月累計、距發薪日，以及「今天賺到了一頓火鍋」這類心願單提示。所有參數只存在本機，純離線計算。",
-    "en-US": "Counts your pay in real time, second by second: daily or monthly salary, custom work hours, unpaid lunch break, overtime multiplier, payday and workdays. Expand to see hourly rate, month-to-date, days until payday, and what today's earnings could already buy. The panel also snapshots your current cat (crown, accessories and keyboard included) so you can watch the number climb together. Everything stays on your machine and works fully offline.",
+    "en-US": "Counts your pay in real time, second by second: daily or monthly salary, custom work hours, unpaid lunch break, overtime multiplier, payday and workdays. Expand to see hourly rate, month-to-date, days until payday, and what today's earnings could already buy. The panel also snapshots your current cat (crown, accessories and keyboard included) so you can watch the number climb together. Everything stays on your machine and works fully offline. To show or hide it: right-click the cat → \"Interact\" tab → click \"Salary Meter\" under Skills; close the window (×) to hide it again.",
     "ja-JP": "今日すでに稼いだ給料を秒単位で計算します。日給・月給、勤務時間、昼休み除外、残業倍率、給料日、勤務曜日に対応。時給・今月累計・給料日までの日数、そして「今日は映画一回分稼げた」などの達成表示も。設定はすべて端末内に保存され、完全オフラインで動作します。"
   },
   "privacyNote": {
