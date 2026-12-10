@@ -19,7 +19,11 @@ def app_running() -> bool:
     try:
         out = subprocess.run(
             ['tasklist', '/FI', 'IMAGENAME eq KuroCat.exe', '/NH'],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            errors='ignore',  # 中文系统 tasklist 输出是 GBK，这里忽略解码失败即可
+            timeout=10,
         ).stdout
         return 'KuroCat.exe' in out
     except Exception:

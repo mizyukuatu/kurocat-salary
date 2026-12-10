@@ -1,6 +1,6 @@
 import type { PetPlugin, PluginContext } from '../types';
 import { DEFAULT_SALARY, type SalaryConfig } from './engine';
-import { createSalaryCard } from './card';
+import { createSalaryCard, isHostFishing } from './card';
 import { renderSalarySettings } from './settings';
 
 const PLUGIN_ID = 'salary';
@@ -35,6 +35,9 @@ export const salaryPlugin: PetPlugin = {
   },
 
   onPetTap(ctx) {
+    // 钓鱼中不响应双击：此时猫在水边、顶部有鱼竿控制栏，弹卡只会挡住它们
+    if (isHostFishing()) return;
+
     ensureCard(ctx);
 
     // 已经开着就直接收起（再点一次猫等于"关掉"）

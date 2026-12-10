@@ -34,6 +34,13 @@
   pointer-events: auto;
 }
 
+/* 钓鱼模式：猫会挪到水边、顶部还有钓鱼控制栏，卡片继续贴顶就会挡住它们。
+   这里只做视觉淡出并交还鼠标区域，钓鱼结束后自动恢复（open 状态保持不变）。 */
+.kuro-salary-card.kuro-fishing-mute {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 .kuro-salary-card.kuro-dragging {
   cursor: grabbing;
   transition: none;

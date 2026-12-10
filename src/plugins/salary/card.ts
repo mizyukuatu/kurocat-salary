@@ -37,6 +37,12 @@ function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** 宿主是否处于钓鱼模式（窗口顶部出现钓鱼控制栏，猫会上移到水边） */
+export function isHostFishing(): boolean {
+  const bar = document.getElementById('fishing-top-bar');
+  return Boolean(bar && !bar.classList.contains('hidden'));
+}
+
 export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
   let open = false;
   let expanded = false;
@@ -135,8 +141,30 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
     quoteEl.style.display = snap.quote ? '' : 'none';
   }
 
+  // 钓鱼模式：宿主会在窗口顶部铺一条钓鱼控制栏，猫也会上移到水边。
+  // 这时工资卡继续贴顶就会压在钓竿和小猫身上，所以整体淡出，钓完自动回来。
+  let fishingMuted = false;
+
+  function syncFishingMute(): void {
+    const fishing = isHostFishing();
+    if (fishing === fishingMuted) return;
+    fishingMuted = fishing;
+    if (fishing) {
+      root.classList.add('kuro-fishing-mute');
+      // 让出鼠标区域，别挡住钓鱼操作
+      ctx.setOverlayBounds(null);
+    } else {
+      root.classList.remove('kuro-fishing-mute');
+      if (open) {
+        syncBounds();
+        clampIntoView();
+      }
+    }
+  }
+
   function loop(): void {
     if (!open) return;
+    syncFishingMute();
     render();
     rafId = requestAnimationFrame(loop);
   }
@@ -179,7 +207,8 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
       Number.isFinite(cfg.cardX) &&
       Number.isFinite(cfg.cardY);
     const x = hasPos ? (cfg.cardX as number) * w : (w - rect.width) / 2;
-    const y = hasPos ? (cfg.cardY as number) * h2 : 6;
+    // 默认贴死窗口上沿：猫耳上方留白最少，卡片不再压到耳朵
+    const y = hasPos ? (cfg.cardY as number) * h2 : 0;
     root.style.left = `${Math.max(0, Math.min(w - rect.width, x))}px`;
     root.style.top = `${Math.max(0, Math.min(h2 - rect.height, y))}px`;
   }
@@ -220,6 +249,7 @@ export function createSalaryCard(ctx: PluginContext, bridge: SalaryCardBridge) {
     root.classList.add('kuro-show');
     applyPos();
     syncBounds();
+    syncFishingMute();
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   }

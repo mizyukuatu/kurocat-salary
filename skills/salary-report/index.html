@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今日工资</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-text">今日工资</span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="meter" role="tab" aria-selected="true">工资</button>
+        <button type="button" class="tab" data-tab="settings" role="tab" aria-selected="false">设置</button>
+      </div>
+    </header>
+
+    <main class="pane" id="pane-meter">
+      <section class="hero">
+        <div class="amount">
+          <span class="cur" id="cur">¥</span><span class="val" id="amount">0.00000</span>
+        </div>
+        <div class="sub">
+          <span class="state" id="state">上班中</span>
+          <span class="sep">·</span>
+          <span id="countdown">--:--</span>
+        </div>
+        <div class="bar"><i id="progress"></i></div>
+      </section>
+
+      <section class="grid">
+        <div class="cell"><span>时薪</span><b id="hourly">—</b></div>
+        <div class="cell"><span>本月累计</span><b id="month">—</b></div>
+        <div class="cell"><span>距发薪日</span><b id="payday">—</b></div>
+        <div class="cell"><span>今日日薪</span><b id="daily">—</b></div>
+      </section>
+
+      <section class="wish" id="wish" hidden></section>
+      <section class="quote" id="quote" hidden></section>
+
+      <section class="empty" id="empty" hidden>
+        <p>还没设置工资参数</p>
+        <button type="button" class="primary" id="btn-goto-settings">去设置</button>
+      </section>
+    </main>
+
+    <main class="pane hidden" id="pane-settings">
+      <div class="field">
+        <label>计薪方式</label>
+        <div class="pills">
+          <button type="button" class="pill" data-mode="daily">日薪</button>
+          <button type="button" class="pill" data-mode="monthly">月薪</button>
+        </div>
+      </div>
+      <div class="field"><label id="amount-label" for="in-amount">日薪金额</label><input id="in-amount" type="number" min="0" step="1" inputmode="decimal" /></div>
+      <div class="field" id="row-monthdays"><label for="in-monthdays">月计薪天数</label><input id="in-monthdays" type="number" min="1" max="31" step="0.25" inputmode="decimal" /></div>
+      <div class="field"><label for="in-start">上班时间</label><input id="in-start" type="time" /></div>
+      <div class="field"><label for="in-end">下班时间</label><input id="in-end" type="time" /></div>
+      <div class="field"><label for="in-payday">发薪日（每月几号）</label><input id="in-payday" type="number" min="1" max="31" step="1" inputmode="numeric" /></div>
+      <div class="field"><label>午休不计薪</label><button type="button" class="switch" id="sw-lunch" aria-pressed="false"><i></i></button></div>
+      <div class="field" id="row-lunchstart"><label for="in-lunchstart">午休开始</label><input id="in-lunchstart" type="time" /></div>
+      <div class="field" id="row-lunchend"><label for="in-lunchend">午休结束</label><input id="in-lunchend" type="time" /></div>
+      <div class="field col"><label>工作日</label><div class="weekdays" id="weekdays"></div></div>
+      <div class="field"><label>下班后算加班</label><button type="button" class="switch" id="sw-ot" aria-pressed="false"><i></i></button></div>
+      <div class="field" id="row-otrate"><label for="in-otrate">加班倍率</label><input id="in-otrate" type="number" min="1" max="10" step="0.1" inputmode="decimal" /></div>
+      <div class="field col"><label for="in-wish">心愿单（每行「名称=价格」）</label><textarea id="in-wish" rows="4" spellcheck="false"></textarea></div>
+      <div class="field col"><label for="in-quotes">毒鸡汤（每行一条，每小时轮换）</label><textarea id="in-quotes" rows="3" spellcheck="false"></textarea></div>
+
+      <div class="actions">
+        <button type="button" class="ghost" id="btn-reset">恢复默认</button>
+        <button type="button" class="primary" id="btn-save">保存</button>
+      </div>
+      <p class="hint" id="hint">参数只存在本机，改完点保存立即生效。</p>
+    </main>
+  </div>
+  <script src="./skill.js"></script>
+</body>
+</html>
