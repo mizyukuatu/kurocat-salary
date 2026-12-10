@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "salary-report",
   "code": "KCS-SALARY",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "minClientVersion": "5.2.3",
   "author": "mizyukuatu",
@@ -11,9 +11,16 @@
   "official": false,
   "featured": false,
   "category": "productivity",
-  "platforms": ["windows", "macos", "linux"],
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
   "offlineOnly": true,
-  "permissions": ["storage.local"],
+  "permissions": [
+    "pet.snapshot",
+    "storage.local"
+  ],
   "sourceUrl": "https://github.com/mizyukuatu/kurocat-salary",
   "window": {
     "width": 420,
@@ -35,15 +42,15 @@
     "ja-JP": "給料が秒単位で増えていく。今日稼いだものも一目で"
   },
   "description": {
-    "zh-CN": "在本地按秒计算今天已经赚到的工资：支持日薪与月薪、自定义上下班时间、午休不计薪、加班倍率、发薪日与工作日。展开还能看到时薪、本月累计、距发薪日，以及「今天赚到了一顿火锅」这类心愿单提示和每小时轮换的毒鸡汤。全部参数只存在本机，纯离线计算，不联网。",
+    "zh-CN": "在本地按秒计算今天已经赚到的工资：支持日薪与月薪、自定义上下班时间、午休不计薪、加班倍率、发薪日与工作日。展开还能看到时薪、本月累计、距发薪日，以及「今天赚到了一顿火锅」这类心愿单提示和每小时轮换的毒鸡汤。面板顶部会实时拍下你此刻正在养的猫（含皇冠、饰品、键盘），一起看着工资往上跳。全部参数只存在本机，纯离线计算，不联网。",
     "zh-TW": "在本機按秒計算今天已經賺到的薪水：支援日薪與月薪、自訂上下班時間、午休不計薪、加班倍率、發薪日與工作日。展開還能看到時薪、本月累計、距發薪日，以及「今天賺到了一頓火鍋」這類心願單提示。所有參數只存在本機，純離線計算。",
-    "en-US": "Counts your pay in real time, second by second: daily or monthly salary, custom work hours, unpaid lunch break, overtime multiplier, payday and workdays. Expand to see hourly rate, month-to-date, days until payday, and what today's earnings could already buy. Everything stays on your machine and works fully offline.",
+    "en-US": "Counts your pay in real time, second by second: daily or monthly salary, custom work hours, unpaid lunch break, overtime multiplier, payday and workdays. Expand to see hourly rate, month-to-date, days until payday, and what today's earnings could already buy. The panel also snapshots your current cat (crown, accessories and keyboard included) so you can watch the number climb together. Everything stays on your machine and works fully offline.",
     "ja-JP": "今日すでに稼いだ給料を秒単位で計算します。日給・月給、勤務時間、昼休み除外、残業倍率、給料日、勤務曜日に対応。時給・今月累計・給料日までの日数、そして「今日は映画一回分稼げた」などの達成表示も。設定はすべて端末内に保存され、完全オフラインで動作します。"
   },
   "privacyNote": {
-    "zh-CN": "100% 本地离线：工资参数只写入技能自身的隔离存储，不上传、不联网、不读取任何按键或窗口信息。",
+    "zh-CN": "100% 本地离线：工资参数只写入技能自身的隔离存储，猫的截图只在面板内显示、不落盘也不上传。不联网、不读取任何按键或窗口信息。",
     "zh-TW": "100% 本機離線：薪資參數只寫入技能自身的隔離儲存，不上傳、不連網、不讀取任何按鍵或視窗資訊。",
-    "en-US": "100% local and offline: your salary settings are stored only in this skill's sandboxed storage. Nothing is uploaded, no network access, no keystroke or window data is read.",
+    "en-US": "100% local and offline: salary settings live only in this skill's sandboxed storage, and the cat snapshot is rendered inside the panel only — never saved or uploaded. No network access, no keystroke or window data.",
     "ja-JP": "100% ローカル・オフライン：給料設定は本スキルの隔離ストレージにのみ保存されます。送信・通信は一切行わず、キー入力やウィンドウ情報も読み取りません。"
   }
 }

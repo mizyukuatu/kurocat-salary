@@ -22,6 +22,7 @@
     overtimeRate: 1.5,
     currency: '¥',
     decimals: 5,
+    theme: 'lime',
     wishlist: '一瓶可乐=3\n一个煎饼果子=8\n一杯奶茶=15\n一份猪脚饭=22\n一杯咖啡=30\n一张电影票=45\n一件T恤=79\n一顿火锅=120\n一双球鞋=399',
     quotes: '摸鱼不是偷懒，是在给老板省电。\n工资不多，但每一秒都在到账。\n上班是为了下班，下班是为了明天还能上班。\n今天的你，又为老板的新车贡献了一个轮毂。\n别慌，钱在路上，人在工位。\n带薪如厕，是打工人最后的倔强。\n再坚持一下，离下班又近了一秒。'
   };
@@ -33,7 +34,8 @@
   var state = {
     cfg: null,
     saved: false,
-    timer: 0
+    timer: 0,
+    catPose: 'current'
   };
 
   // ---------- 工具 ----------
@@ -495,10 +497,71 @@
     $('btn-goto-settings').addEventListener('click', function () {
       switchPane('settings');
     });
+
+    var poseChips = document.querySelectorAll('.pose-chip');
+    for (var k = 0; k < poseChips.length; k++) {
+      poseChips[k].addEventListener('click', function (e) {
+        var chip = e.currentTarget;
+        state.catPose = chip.getAttribute('data-pose') || 'current';
+        for (var j = 0; j < poseChips.length; j++) {
+          poseChips[j].classList.toggle('active', poseChips[j] === chip);
+        }
+        refreshCatCover(false);
+      });
+    }
+
+    $('btn-refresh-cat').addEventListener('click', function () {
+      refreshCatCover(true);
+    });
+
+    var themeDots = document.querySelectorAll('.theme-dot');
+    for (var t = 0; t < themeDots.length; t++) {
+      themeDots[t].addEventListener('click', function (e) {
+        applyTheme(e.currentTarget.getAttribute('data-theme-pick'));
+        if (window.KuroSkill && window.KuroSkill.storage && state.cfg) {
+          window.KuroSkill.storage.set(STORAGE_KEY, state.cfg).catch(function () {});
+        }
+      });
+    }
   }
 
   function tick() {
     if (state.cfg) renderMeter();
+  }
+
+  // 实拍当前这只猫（含皇冠/饰品/键盘），作为面板封面
+  function refreshCatCover(showSpin) {
+    var api = window.KuroSkill && window.KuroSkill.pet;
+    var btn = $('btn-refresh-cat');
+    if (showSpin && btn) {
+      btn.classList.add('spin');
+      setTimeout(function () {
+        btn.classList.remove('spin');
+      }, 340);
+    }
+    if (!api || typeof api.captureSnapshot !== 'function') return Promise.resolve();
+    return api
+      .captureSnapshot({ pose: state.catPose, width: 840, height: 520 })
+      .then(function (res) {
+        if (res && typeof res.dataUrl === 'string' && res.dataUrl) {
+          $('cat-img').src = res.dataUrl;
+          $('cat-img').classList.remove('hidden');
+          $('cat-fallback').classList.add('hidden');
+        }
+      })
+      .catch(function () {
+        /* 抓不到猫就留着兜底文案，不影响工资计算 */
+      });
+  }
+
+  function applyTheme(name) {
+    var theme = name === 'sunset' || name === 'violet' ? name : 'lime';
+    document.body.setAttribute('data-theme', theme);
+    var dots = document.querySelectorAll('.theme-dot');
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('active', dots[i].getAttribute('data-theme-pick') === theme);
+    }
+    if (state.cfg) state.cfg.theme = theme;
   }
 
   async function boot() {
@@ -533,9 +596,14 @@
       showHint('第一次使用，填好参数点「保存」就行。', true);
     }
 
+    applyTheme(state.cfg.theme);
     syncForm();
     renderMeter();
     state.timer = setInterval(tick, 200);
+
+    refreshCatCover();
+    // 猫会走动/换姿势，每 45 秒补拍一次；窗口隐藏时浏览器会自动降频，不额外处理
+    setInterval(refreshCatCover, 45000);
   }
 
   if (document.readyState === 'loading') {

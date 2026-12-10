@@ -20,6 +20,20 @@
     </header>
 
     <main class="pane" id="pane-meter">
+      <section class="cat-stage" id="cat-stage">
+        <div class="cat-pose-bar">
+          <button type="button" class="pose-chip active" data-pose="current">当前</button>
+          <button type="button" class="pose-chip" data-pose="happy">开心</button>
+          <button type="button" class="pose-chip" data-pose="exhausted">累瘫</button>
+          <button type="button" class="pose-refresh" id="btn-refresh-cat" title="重新抓拍当前猫咪" aria-label="重新抓拍">↻</button>
+        </div>
+        <div class="cat-visual">
+          <img id="cat-img" class="hidden" alt="你此刻正在养的猫" draggable="false" />
+          <div class="cat-shadow" aria-hidden="true"></div>
+          <div class="cat-fallback" id="cat-fallback">连不上猫，工资照算</div>
+        </div>
+      </section>
+
       <section class="hero">
         <div class="amount">
           <span class="cur" id="cur">¥</span><span class="val" id="amount">0.00000</span>
@@ -41,6 +55,15 @@
 
       <section class="wish" id="wish" hidden></section>
       <section class="quote" id="quote" hidden></section>
+
+      <footer class="meter-foot">
+        <div class="theme-dots" role="group" aria-label="配色">
+          <button type="button" class="theme-dot active" data-theme-pick="lime" title="青柠"></button>
+          <button type="button" class="theme-dot" data-theme-pick="sunset" title="暖橙"></button>
+          <button type="button" class="theme-dot" data-theme-pick="violet" title="暗紫"></button>
+        </div>
+        <span class="privacy-pill">🔒 纯本地计算</span>
+      </footer>
 
       <section class="empty" id="empty" hidden>
         <p>还没设置工资参数</p>
